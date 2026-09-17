@@ -25,20 +25,20 @@ const fetchWorkers = async (
   workerStatusFilter: WorkerListStatus,
   sizeClassQueueName: SizeClassQueueName,
   paginationCursor?: WorkerState["id"],
+  workerFilter?: Record<string, string>,
 ) => {
   const requestBody: DeepPartial<ListWorkersRequest> = {
-    filter: {},
     pageSize: LIST_WORKERS_PAGE_SIZE,
   };
 
   if (paginationCursor) {
     requestBody.startAfter = { workerId: paginationCursor };
   }
-
   switch (workerStatusFilter) {
     case WorkerListStatus.ALL:
       requestBody.filter = {
         all: sizeClassQueueName,
+        workerIdPattern: workerFilter,
       };
       break;
     case WorkerListStatus.EXECUTING:
@@ -46,6 +46,7 @@ const fetchWorkers = async (
         executing: {
           sizeClassQueueName: sizeClassQueueName,
         },
+        workerIdPattern: workerFilter,
       };
       break;
   }
@@ -57,15 +58,23 @@ const WorkersGrid: React.FC<WorkerSearchParams> = ({
   workerStatusFilter,
   sizeClassQueueName,
   cursor,
+  workerFilter,
 }) => {
   const { data, isError, isLoading, error } = useQuery<ListWorkersResponse>({
-    queryKey: ["listWorkers", workerStatusFilter, sizeClassQueueName, cursor],
+    queryKey: [
+      "listWorkers",
+      workerStatusFilter,
+      sizeClassQueueName,
+      cursor,
+      workerFilter,
+    ],
     queryFn: () =>
       fetchWorkers(
         buildQueueStateClient,
         workerStatusFilter,
         sizeClassQueueName,
         cursor,
+        workerFilter,
       ),
     placeholderData: (previousData, _) => previousData,
   });
@@ -110,6 +119,7 @@ const WorkersGrid: React.FC<WorkerSearchParams> = ({
           paginationInfo={data?.paginationInfo}
           isLoading={isLoading}
           pageSize={LIST_WORKERS_PAGE_SIZE}
+          workerFilter={workerFilter}
         />
       </Row>
     </Space>

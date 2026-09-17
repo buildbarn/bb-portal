@@ -8,6 +8,7 @@ export const SchedulerWorkersPage: React.FC<WorkerSearchParams> = ({
   workerStatusFilter,
   sizeClassQueueName,
   cursor,
+  workerFilter,
 }) => {
   return (
     <PortalCard
@@ -18,6 +19,7 @@ export const SchedulerWorkersPage: React.FC<WorkerSearchParams> = ({
         workerStatusFilter={workerStatusFilter}
         sizeClassQueueName={sizeClassQueueName}
         cursor={cursor}
+        workerFilter={workerFilter}
       />
     </PortalCard>
   );
