@@ -4,6 +4,7 @@ import { Descriptions, Tag } from "antd";
 import { CodeLink } from "@/components/CodeLink";
 import type { OperationState } from "@/lib/grpc-client/buildbarn/buildqueuestate/buildqueuestate";
 import type { OperationsFilterParams } from "@/routes/operations.index";
+import { WorkerListStatus } from "@/routes/scheduler.worker";
 import themeStyles from "@/theme/theme.module.css";
 import { BrowserPageType } from "@/types/BrowserPageType";
 import { protobufToObjectWithTypeField } from "@/utils/protobufToObject";
@@ -15,6 +16,7 @@ import { generateBrowserSplat } from "@/utils/urlGenerator";
 import OperationStatusTag from "../OperationStatusTag";
 import PropertyTagList from "../PropertyTagList";
 import {
+  getWorkerId,
   historicalExecuteResponseDigestFromOperation,
   operationsStateToBrowserSplat,
 } from "./utils";
@@ -30,6 +32,8 @@ const OperationStateDisplay: React.FC<Props> = ({ operation }) => {
 
   const historicalExecuteResponseBrowserPageParams =
     historicalExecuteResponseDigestFromOperation(operation);
+
+  const workerId = getWorkerId(operation);
 
   return (
     <Descriptions column={1} size="small" bordered>
@@ -53,6 +57,34 @@ const OperationStateDisplay: React.FC<Props> = ({ operation }) => {
       <Descriptions.Item label="Size class">
         {operation.invocationName?.sizeClassQueueName?.sizeClass}
       </Descriptions.Item>
+      {workerId && (
+        <Descriptions.Item label="Worker">
+          <Link
+            to="/scheduler/worker"
+            search={{
+              workerStatusFilter: WorkerListStatus.ALL,
+              sizeClassQueueName: {
+                platformQueueName: {
+                  instanceNamePrefix:
+                    operation.invocationName?.sizeClassQueueName
+                      ?.platformQueueName?.instanceNamePrefix || "",
+                  platform: {
+                    properties:
+                      operation.invocationName?.sizeClassQueueName
+                        ?.platformQueueName?.platform?.properties || [],
+                  },
+                },
+                sizeClass:
+                  operation.invocationName?.sizeClassQueueName?.sizeClass || 0,
+              },
+              workerFilter: workerId,
+              cursor: undefined,
+            }}
+          >
+            {JSON.stringify(workerId)}
+          </Link>
+        </Descriptions.Item>
+      )}
       <Descriptions.Item label="Invocation IDs">
         <ul>
           {invocationMetadata?.map((value) => {
