@@ -29,6 +29,27 @@ export const historicalExecuteResponseDigestFromOperation = (
   return parseBrowserPageSlug(urlSegments);
 };
 
+export const getWorkerId = (
+  operation: OperationState,
+): Record<string, string> | undefined => {
+  if (operation.executing?.id) {
+    return operation.executing.id;
+  }
+
+  const completedWorkerStr =
+    operation.completed?.result?.executionMetadata?.worker;
+
+  if (!completedWorkerStr) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(completedWorkerStr);
+  } catch {
+    return undefined;
+  }
+};
+
 const instanceNameFromOperationState = (operation: OperationState): string => {
   const instanceNamePrefix =
     operation.invocationName?.sizeClassQueueName?.platformQueueName

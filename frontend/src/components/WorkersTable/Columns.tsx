@@ -1,9 +1,12 @@
+import { SearchOutlined } from "@ant-design/icons";
 import { type TableColumnsType, Tooltip } from "antd";
 import { CodeLink } from "@/components/CodeLink";
+import { SearchFilterIcon, SearchWidget } from "@/components/SearchWidgets";
 import type { WorkerState } from "@/lib/grpc-client/buildbarn/buildqueuestate/buildqueuestate";
 import { readableDurationFromDates } from "@/utils/time";
 import { operationsStateToBrowserSplat } from "../OperationStateDisplay/utils";
 import PropertyTagList from "../PropertyTagList";
+import { workerFilterSchema } from ".";
 
 export const columns: TableColumnsType<WorkerState> = [
   {
@@ -15,6 +18,19 @@ export const columns: TableColumnsType<WorkerState> = [
           .sort()
           .map(([property, value]) => ({ name: property, value: value }))}
       />
+    ),
+    filterDropdown: (filterProps) => (
+      <SearchWidget
+        placeholder={`{"key":"value", "key 2":"value 2"}`}
+        dataValidator={(value) => {
+          const result = workerFilterSchema.safeParse(value);
+          return result.success;
+        }}
+        {...filterProps}
+      />
+    ),
+    filterIcon: (filtered) => (
+      <SearchFilterIcon icon={<SearchOutlined />} filtered={filtered} />
     ),
   },
   {
