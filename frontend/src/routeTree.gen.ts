@@ -40,10 +40,11 @@ import { Route as BazelInvocationsInvocationIDTagsRouteImport } from './routes/b
 import { Route as BazelInvocationsInvocationIDSourceControlRouteImport } from './routes/bazel-invocations.$invocationID/source-control'
 import { Route as BazelInvocationsInvocationIDMetricsRouteImport } from './routes/bazel-invocations.$invocationID/metrics'
 import { Route as BazelInvocationsInvocationIDLogRouteImport } from './routes/bazel-invocations.$invocationID/log'
-import { Route as BazelInvocationsInvocationIDCommandLineRouteImport } from './routes/bazel-invocations.$invocationID/command-line'
 import { Route as BazelInvocationsInvocationIDActionsRouteImport } from './routes/bazel-invocations.$invocationID/actions'
 import { Route as BazelInvocationsInvocationIDTestsIndexRouteImport } from './routes/bazel-invocations.$invocationID/tests.index'
+import { Route as BazelInvocationsInvocationIDCommandLineIndexRouteImport } from './routes/bazel-invocations.$invocationID/command-line/index'
 import { Route as BazelInvocationsInvocationIDTestsTestSummaryIDRouteImport } from './routes/bazel-invocations.$invocationID/tests.$testSummaryID'
+import { Route as BazelInvocationsInvocationIDCommandLineCompareCompareIDRouteImport } from './routes/bazel-invocations.$invocationID/command-line/compare.$compareID'
 
 const TrendsRoute = TrendsRouteImport.update({
   id: '/trends',
@@ -208,12 +209,6 @@ const BazelInvocationsInvocationIDLogRoute =
     path: '/log',
     getParentRoute: () => BazelInvocationsInvocationIDRoute,
   } as any)
-const BazelInvocationsInvocationIDCommandLineRoute =
-  BazelInvocationsInvocationIDCommandLineRouteImport.update({
-    id: '/command-line',
-    path: '/command-line',
-    getParentRoute: () => BazelInvocationsInvocationIDRoute,
-  } as any)
 const BazelInvocationsInvocationIDActionsRoute =
   BazelInvocationsInvocationIDActionsRouteImport.update({
     id: '/actions',
@@ -226,11 +221,23 @@ const BazelInvocationsInvocationIDTestsIndexRoute =
     path: '/',
     getParentRoute: () => BazelInvocationsInvocationIDTestsRoute,
   } as any)
+const BazelInvocationsInvocationIDCommandLineIndexRoute =
+  BazelInvocationsInvocationIDCommandLineIndexRouteImport.update({
+    id: '/command-line/',
+    path: '/command-line/',
+    getParentRoute: () => BazelInvocationsInvocationIDRoute,
+  } as any)
 const BazelInvocationsInvocationIDTestsTestSummaryIDRoute =
   BazelInvocationsInvocationIDTestsTestSummaryIDRouteImport.update({
     id: '/$testSummaryID',
     path: '/$testSummaryID',
     getParentRoute: () => BazelInvocationsInvocationIDTestsRoute,
+  } as any)
+const BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute =
+  BazelInvocationsInvocationIDCommandLineCompareCompareIDRouteImport.update({
+    id: '/command-line/compare/$compareID',
+    path: '/command-line/compare/$compareID',
+    getParentRoute: () => BazelInvocationsInvocationIDRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -257,7 +264,6 @@ export interface FileRoutesByFullPath {
   '/targets/': typeof TargetsIndexRoute
   '/tests/': typeof TestsIndexRoute
   '/bazel-invocations/$invocationID/actions': typeof BazelInvocationsInvocationIDActionsRoute
-  '/bazel-invocations/$invocationID/command-line': typeof BazelInvocationsInvocationIDCommandLineRoute
   '/bazel-invocations/$invocationID/log': typeof BazelInvocationsInvocationIDLogRoute
   '/bazel-invocations/$invocationID/metrics': typeof BazelInvocationsInvocationIDMetricsRoute
   '/bazel-invocations/$invocationID/source-control': typeof BazelInvocationsInvocationIDSourceControlRoute
@@ -268,7 +274,9 @@ export interface FileRoutesByFullPath {
   '/bazel-invocations/$invocationID/': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID/': typeof TargetsTargetIDIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
+  '/bazel-invocations/$invocationID/command-line/': typeof BazelInvocationsInvocationIDCommandLineIndexRoute
   '/bazel-invocations/$invocationID/tests/': typeof BazelInvocationsInvocationIDTestsIndexRoute
+  '/bazel-invocations/$invocationID/command-line/compare/$compareID': typeof BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -286,7 +294,6 @@ export interface FileRoutesByTo {
   '/targets': typeof TargetsIndexRoute
   '/tests': typeof TestsIndexRoute
   '/bazel-invocations/$invocationID/actions': typeof BazelInvocationsInvocationIDActionsRoute
-  '/bazel-invocations/$invocationID/command-line': typeof BazelInvocationsInvocationIDCommandLineRoute
   '/bazel-invocations/$invocationID/log': typeof BazelInvocationsInvocationIDLogRoute
   '/bazel-invocations/$invocationID/metrics': typeof BazelInvocationsInvocationIDMetricsRoute
   '/bazel-invocations/$invocationID/source-control': typeof BazelInvocationsInvocationIDSourceControlRoute
@@ -296,7 +303,9 @@ export interface FileRoutesByTo {
   '/bazel-invocations/$invocationID': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID': typeof TargetsTargetIDIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
+  '/bazel-invocations/$invocationID/command-line': typeof BazelInvocationsInvocationIDCommandLineIndexRoute
   '/bazel-invocations/$invocationID/tests': typeof BazelInvocationsInvocationIDTestsIndexRoute
+  '/bazel-invocations/$invocationID/command-line/compare/$compareID': typeof BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -323,7 +332,6 @@ export interface FileRoutesById {
   '/targets/': typeof TargetsIndexRoute
   '/tests/': typeof TestsIndexRoute
   '/bazel-invocations/$invocationID/actions': typeof BazelInvocationsInvocationIDActionsRoute
-  '/bazel-invocations/$invocationID/command-line': typeof BazelInvocationsInvocationIDCommandLineRoute
   '/bazel-invocations/$invocationID/log': typeof BazelInvocationsInvocationIDLogRoute
   '/bazel-invocations/$invocationID/metrics': typeof BazelInvocationsInvocationIDMetricsRoute
   '/bazel-invocations/$invocationID/source-control': typeof BazelInvocationsInvocationIDSourceControlRoute
@@ -334,7 +342,9 @@ export interface FileRoutesById {
   '/bazel-invocations/$invocationID/': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID/': typeof TargetsTargetIDIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
+  '/bazel-invocations/$invocationID/command-line/': typeof BazelInvocationsInvocationIDCommandLineIndexRoute
   '/bazel-invocations/$invocationID/tests/': typeof BazelInvocationsInvocationIDTestsIndexRoute
+  '/bazel-invocations/$invocationID/command-line/compare/$compareID': typeof BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -362,7 +372,6 @@ export interface FileRouteTypes {
     | '/targets/'
     | '/tests/'
     | '/bazel-invocations/$invocationID/actions'
-    | '/bazel-invocations/$invocationID/command-line'
     | '/bazel-invocations/$invocationID/log'
     | '/bazel-invocations/$invocationID/metrics'
     | '/bazel-invocations/$invocationID/source-control'
@@ -373,7 +382,9 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID/'
     | '/targets/$targetID/'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
+    | '/bazel-invocations/$invocationID/command-line/'
     | '/bazel-invocations/$invocationID/tests/'
+    | '/bazel-invocations/$invocationID/command-line/compare/$compareID'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -391,7 +402,6 @@ export interface FileRouteTypes {
     | '/targets'
     | '/tests'
     | '/bazel-invocations/$invocationID/actions'
-    | '/bazel-invocations/$invocationID/command-line'
     | '/bazel-invocations/$invocationID/log'
     | '/bazel-invocations/$invocationID/metrics'
     | '/bazel-invocations/$invocationID/source-control'
@@ -401,7 +411,9 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID'
     | '/targets/$targetID'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
+    | '/bazel-invocations/$invocationID/command-line'
     | '/bazel-invocations/$invocationID/tests'
+    | '/bazel-invocations/$invocationID/command-line/compare/$compareID'
   id:
     | '__root__'
     | '/'
@@ -427,7 +439,6 @@ export interface FileRouteTypes {
     | '/targets/'
     | '/tests/'
     | '/bazel-invocations/$invocationID/actions'
-    | '/bazel-invocations/$invocationID/command-line'
     | '/bazel-invocations/$invocationID/log'
     | '/bazel-invocations/$invocationID/metrics'
     | '/bazel-invocations/$invocationID/source-control'
@@ -438,7 +449,9 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID/'
     | '/targets/$targetID/'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
+    | '/bazel-invocations/$invocationID/command-line/'
     | '/bazel-invocations/$invocationID/tests/'
+    | '/bazel-invocations/$invocationID/command-line/compare/$compareID'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -673,13 +686,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BazelInvocationsInvocationIDLogRouteImport
       parentRoute: typeof BazelInvocationsInvocationIDRoute
     }
-    '/bazel-invocations/$invocationID/command-line': {
-      id: '/bazel-invocations/$invocationID/command-line'
-      path: '/command-line'
-      fullPath: '/bazel-invocations/$invocationID/command-line'
-      preLoaderRoute: typeof BazelInvocationsInvocationIDCommandLineRouteImport
-      parentRoute: typeof BazelInvocationsInvocationIDRoute
-    }
     '/bazel-invocations/$invocationID/actions': {
       id: '/bazel-invocations/$invocationID/actions'
       path: '/actions'
@@ -694,12 +700,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BazelInvocationsInvocationIDTestsIndexRouteImport
       parentRoute: typeof BazelInvocationsInvocationIDTestsRoute
     }
+    '/bazel-invocations/$invocationID/command-line/': {
+      id: '/bazel-invocations/$invocationID/command-line/'
+      path: '/command-line'
+      fullPath: '/bazel-invocations/$invocationID/command-line/'
+      preLoaderRoute: typeof BazelInvocationsInvocationIDCommandLineIndexRouteImport
+      parentRoute: typeof BazelInvocationsInvocationIDRoute
+    }
     '/bazel-invocations/$invocationID/tests/$testSummaryID': {
       id: '/bazel-invocations/$invocationID/tests/$testSummaryID'
       path: '/$testSummaryID'
       fullPath: '/bazel-invocations/$invocationID/tests/$testSummaryID'
       preLoaderRoute: typeof BazelInvocationsInvocationIDTestsTestSummaryIDRouteImport
       parentRoute: typeof BazelInvocationsInvocationIDTestsRoute
+    }
+    '/bazel-invocations/$invocationID/command-line/compare/$compareID': {
+      id: '/bazel-invocations/$invocationID/command-line/compare/$compareID'
+      path: '/command-line/compare/$compareID'
+      fullPath: '/bazel-invocations/$invocationID/command-line/compare/$compareID'
+      preLoaderRoute: typeof BazelInvocationsInvocationIDCommandLineCompareCompareIDRouteImport
+      parentRoute: typeof BazelInvocationsInvocationIDRoute
     }
   }
 }
@@ -724,7 +744,6 @@ const BazelInvocationsInvocationIDTestsRouteWithChildren =
 
 interface BazelInvocationsInvocationIDRouteChildren {
   BazelInvocationsInvocationIDActionsRoute: typeof BazelInvocationsInvocationIDActionsRoute
-  BazelInvocationsInvocationIDCommandLineRoute: typeof BazelInvocationsInvocationIDCommandLineRoute
   BazelInvocationsInvocationIDLogRoute: typeof BazelInvocationsInvocationIDLogRoute
   BazelInvocationsInvocationIDMetricsRoute: typeof BazelInvocationsInvocationIDMetricsRoute
   BazelInvocationsInvocationIDSourceControlRoute: typeof BazelInvocationsInvocationIDSourceControlRoute
@@ -732,14 +751,14 @@ interface BazelInvocationsInvocationIDRouteChildren {
   BazelInvocationsInvocationIDTargetsRoute: typeof BazelInvocationsInvocationIDTargetsRoute
   BazelInvocationsInvocationIDTestsRoute: typeof BazelInvocationsInvocationIDTestsRouteWithChildren
   BazelInvocationsInvocationIDIndexRoute: typeof BazelInvocationsInvocationIDIndexRoute
+  BazelInvocationsInvocationIDCommandLineIndexRoute: typeof BazelInvocationsInvocationIDCommandLineIndexRoute
+  BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute: typeof BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute
 }
 
 const BazelInvocationsInvocationIDRouteChildren: BazelInvocationsInvocationIDRouteChildren =
   {
     BazelInvocationsInvocationIDActionsRoute:
       BazelInvocationsInvocationIDActionsRoute,
-    BazelInvocationsInvocationIDCommandLineRoute:
-      BazelInvocationsInvocationIDCommandLineRoute,
     BazelInvocationsInvocationIDLogRoute: BazelInvocationsInvocationIDLogRoute,
     BazelInvocationsInvocationIDMetricsRoute:
       BazelInvocationsInvocationIDMetricsRoute,
@@ -753,6 +772,10 @@ const BazelInvocationsInvocationIDRouteChildren: BazelInvocationsInvocationIDRou
       BazelInvocationsInvocationIDTestsRouteWithChildren,
     BazelInvocationsInvocationIDIndexRoute:
       BazelInvocationsInvocationIDIndexRoute,
+    BazelInvocationsInvocationIDCommandLineIndexRoute:
+      BazelInvocationsInvocationIDCommandLineIndexRoute,
+    BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute:
+      BazelInvocationsInvocationIDCommandLineCompareCompareIDRoute,
   }
 
 const BazelInvocationsInvocationIDRouteWithChildren =

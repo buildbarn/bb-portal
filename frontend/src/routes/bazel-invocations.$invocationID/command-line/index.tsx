@@ -6,7 +6,7 @@ import { NotFoundError } from "@/main";
 import { commandLineDataToString } from "@/utils/commandLineDataToString";
 import { generatePageTitle } from "@/utils/generatePageTitle";
 
-const GET_BAZEL_INVOCATION_COMMANDLINE = gql(/* GraphQL */ `
+export const GET_BAZEL_INVOCATION_COMMANDLINE = gql(/* GraphQL */ `
   query GetBazelInvocationCommandline($invocationID: UUID!) {
     getBazelInvocation(invocationID: $invocationID) {
       ...BazelInvocationCommandline
@@ -14,7 +14,7 @@ const GET_BAZEL_INVOCATION_COMMANDLINE = gql(/* GraphQL */ `
   }
 `);
 
-const BAZEL_INVOCATION_COMMANDLINE_FRAGMENT = gql(/* GraphQL */ `
+export const BAZEL_INVOCATION_COMMANDLINE_FRAGMENT = gql(/* GraphQL */ `
   fragment BazelInvocationCommandline on BazelInvocation {
     id
     invocationID
@@ -26,7 +26,7 @@ const BAZEL_INVOCATION_COMMANDLINE_FRAGMENT = gql(/* GraphQL */ `
 `);
 
 export const Route = createFileRoute(
-  "/bazel-invocations/$invocationID/command-line",
+  "/bazel-invocations/$invocationID/command-line/",
 )({
   component: RouteComponent,
   loader: async ({ params }) => {
@@ -70,6 +70,7 @@ function RouteComponent() {
       rawCommand={command}
       canonicalCommandLine={invocation.canonicalCommandLine}
       environmentVariables={invocation.environmentVariables}
+      invocationID={invocation.invocationID}
     />
   );
 }
