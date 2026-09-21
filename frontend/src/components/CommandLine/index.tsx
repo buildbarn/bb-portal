@@ -1,6 +1,7 @@
 import { InfoCircleOutlined } from "@ant-design/icons";
 import { Card, Space, Tooltip } from "antd";
 import type React from "react";
+import { CompareCommandButtons } from "./compareButtons";
 
 // TODO: find a way to apply these interfaces automatically to the
 // output of graphql while remaining a scalar with regard to the graphql
@@ -28,6 +29,7 @@ interface Props {
   canonicalCommandLine: CommandLineData | undefined | null;
   parsedOptions: ParsedOptions | undefined | null;
   environmentVariables: Record<string, string> | undefined | null;
+  invocationID: string;
 }
 
 const CommandLineDisplay: React.FC<Props> = ({
@@ -35,6 +37,7 @@ const CommandLineDisplay: React.FC<Props> = ({
   canonicalCommandLine,
   parsedOptions,
   environmentVariables,
+  invocationID,
 }) => {
   const filteredOptions = canonicalCommandLine?.options.filter(
     (x) => x.option !== "config",
@@ -46,6 +49,11 @@ const CommandLineDisplay: React.FC<Props> = ({
       size="middle"
       style={{ width: "100%", overflowWrap: "anywhere" }}
     >
+      <CompareCommandButtons
+        key="CompareCommandButtons"
+        invocationID={invocationID}
+        style={{ marginLeft: "auto", marginRight: 0 }}
+      />
       {rawCommand && (
         <Card size="small" title={<strong>Bazel Command</strong>}>
           {rawCommand}
