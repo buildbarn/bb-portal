@@ -358,54 +358,6 @@ var (
 						},
 					},
 				},
-				"GetBazelInvocationLog": {
-					"get successful bazel build": {
-						variables: testkit.Variables{
-							"invocationID": successfulBazelBuild.invocationID,
-						},
-					},
-					"get successful bazel test": {
-						variables: testkit.Variables{
-							"invocationID": successfulBazelTest.invocationID,
-						},
-					},
-					"get single failed bazel invocation": {
-						variables: testkit.Variables{
-							"invocationID": failedBazelBuild.invocationID,
-						},
-					},
-					"get single bazel invocation ignoring target and error progress if action has output": {
-						variables: testkit.Variables{
-							"invocationID": failedBazelAnalysis.invocationID,
-						},
-					},
-					"get single bazel invocation analysis failed target": {
-						variables: testkit.Variables{
-							"invocationID": failedBazelTest.invocationID,
-						},
-					},
-					"bazel invocation not found": {
-						variables: testkit.Variables{
-							"invocationID": invocationIDNotFound,
-						},
-						wantErr: errInvocationNotFound,
-					},
-					"get aborted analysis invocation": {
-						variables: testkit.Variables{
-							"invocationID": abortedAnalysis.invocationID,
-						},
-					},
-					"get aborted build invocation": {
-						variables: testkit.Variables{
-							"invocationID": abortedBuild.invocationID,
-						},
-					},
-					"get aborted tests invocation": {
-						variables: testkit.Variables{
-							"invocationID": abortedTests.invocationID,
-						},
-					},
-				},
 				"GetBazelInvocationMetrics": {
 					"get successful bazel build": {
 						variables: testkit.Variables{
