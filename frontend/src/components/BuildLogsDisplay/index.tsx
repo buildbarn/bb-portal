@@ -3,7 +3,6 @@ import { LogViewerCard } from "../LogViewer";
 
 interface Props {
   invocationId: string;
-  rawCommand: string | null;
 }
 
 const fetchLog = async (id: string, start = 0, end = -1): Promise<string> => {
@@ -17,7 +16,7 @@ const fetchLog = async (id: string, start = 0, end = -1): Promise<string> => {
   return response.text();
 };
 
-const BuildLogsDisplay: React.FC<Props> = ({ invocationId, rawCommand }) => {
+const BuildLogsDisplay: React.FC<Props> = ({ invocationId }) => {
   // TODO: Only fetch the currently viewed parts of the log.
   const { data, error, isLoading } = useQuery({
     queryKey: ["getLogs", invocationId],
@@ -32,7 +31,7 @@ const BuildLogsDisplay: React.FC<Props> = ({ invocationId, rawCommand }) => {
       error={error}
       log={data}
       logDownloadUrl={logDownloadUrl}
-      title={`Raw Build Logs for ${rawCommand}`}
+      title="Invocation Build Log"
       fileName="log.txt"
     />
   );
