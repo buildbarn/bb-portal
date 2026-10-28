@@ -1,6 +1,6 @@
 import { theme } from "antd";
 import type React from "react";
-import { styleMap } from "../BrowserDirectory/utils";
+import { styleMap } from "@/utils/compareStyles";
 import PropertyTagList from ".";
 import type { PropertyTagListEntry } from "./types";
 
