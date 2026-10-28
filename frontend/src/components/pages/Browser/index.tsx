@@ -45,6 +45,7 @@ export const BrowserPage: React.FC<Params> = ({ params, search }) => {
           <BrowserDirectoryPage
             browserPageParams={params}
             fileSystemAccessProfileReference={search.fileSystemAccessProfile}
+            openDirsString={search.openDirs}
           />
         </PortalCard>
       );

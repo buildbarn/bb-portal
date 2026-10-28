@@ -2,8 +2,8 @@ import { Descriptions, Grid, theme } from "antd";
 import CopyBbClientdActionButton from "@/components/BrowserActionGrid/CopyBbClientdActionButton";
 import type { fetchBrowserActionGrid } from "@/components/BrowserActionGrid/fetch";
 import type { BrowserPageParams } from "@/types/BrowserPageParams";
+import { styleMap } from "@/utils/compareStyles";
 import { readableDurationFromProtobufDuration } from "@/utils/time";
-import { styleMap } from "../BrowserDirectory/utils";
 import PropertyTagList from "../PropertyTagList";
 import ComparePropertyTagList from "../PropertyTagList/comparePropertyTagList";
 

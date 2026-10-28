@@ -7,7 +7,7 @@ import type {
   Digest,
 } from "@/lib/grpc-client/build/bazel/remote/execution/v2/remote_execution";
 import type { BrowserPageParams } from "@/types/BrowserPageParams";
-import { styleMap } from "../../BrowserDirectory/utils";
+import { styleMap } from "@/utils/compareStyles";
 
 const { useToken } = theme;
 
