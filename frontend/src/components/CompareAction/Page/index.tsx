@@ -21,12 +21,12 @@ import {
   BrowserPageSchema,
 } from "@/types/BrowserPageParams";
 import { BrowserPageType } from "@/types/BrowserPageType";
+import type { CompareState } from "@/types/CompareState";
 import { PATH_HASH_BASE_HASH } from "@/utils/bloomFilter";
+import { styleMap } from "@/utils/compareStyles";
 import { generateBrowserSplat } from "@/utils/urlGenerator";
 import { ActionPropertiesDelta } from "../../ActionProperties";
 import { BrowserDirectory, type CParams } from "../../BrowserDirectory";
-import type { CompareState } from "../../BrowserDirectory/types";
-import { styleMap } from "../../BrowserDirectory/utils";
 import { BrowserCommandDescriptionDelta } from "../BrowserCommandDescriptionDelta";
 import styles from "./index.module.css";
 
@@ -124,12 +124,13 @@ const CompareActionGrid: React.FC<Params> = ({
                 BrowserPageType.Action,
               ),
             }}
-            search={{
+            search={(prev) => ({
+              ...prev,
               comparedAction: BrowserPageSchema.parse({
                 ...browserPageParams,
                 browserPageType: BrowserPageType.Action,
               }),
-            }}
+            })}
           >
             <Button
               type="primary"

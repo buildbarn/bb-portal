@@ -14,11 +14,13 @@ interface Params {
   fileSystemAccessProfileReference:
     | FileSystemAccessProfileReference
     | undefined;
+  openDirsString: string | undefined;
 }
 
 const BrowserDirectoryPage: React.FC<Params> = ({
   browserPageParams,
   fileSystemAccessProfileReference,
+  openDirsString,
 }) => {
   const { data, isError, error, isLoading } = useQuery({
     queryKey: [
@@ -65,7 +67,7 @@ const BrowserDirectoryPage: React.FC<Params> = ({
           fileSystemAccessProfile: data,
           fileSystemAccessProfileReference: fileSystemAccessProfileReference,
         }}
-        openDirsString=""
+        openDirsString={openDirsString}
         useBloomFilter={true}
       />
       <Space orientation="vertical" size="small">
