@@ -113,4 +113,8 @@ message PortalFrontendConfiguration {
 
   // Additional columns to display in the build invocation table.
   repeated AdditionalColumn additional_build_invocation_columns = 6;
+
+  // The URL of the Perfetto UI.
+  // Defaults to "https://ui.perfetto.dev"
+  string perfetto_url = 7;
 }
