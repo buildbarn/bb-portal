@@ -43,6 +43,11 @@ export interface PortalFrontendConfiguration {
   additionalBuildColumns: PortalFrontendConfiguration_AdditionalColumn[];
   /** Additional columns to display in the build invocation table. */
   additionalBuildInvocationColumns: PortalFrontendConfiguration_AdditionalColumn[];
+  /**
+   * The URL of the Perfetto UI.
+   * Defaults to "https://ui.perfetto.dev"
+   */
+  perfettoUrl: string;
 }
 
 export interface PortalFrontendConfiguration_FeatureFlags {
@@ -146,6 +151,7 @@ function createBasePortalFrontendConfiguration(): PortalFrontendConfiguration {
     footerContent: [],
     additionalBuildColumns: [],
     additionalBuildInvocationColumns: [],
+    perfettoUrl: "",
   };
 }
 
@@ -168,6 +174,9 @@ export const PortalFrontendConfiguration: MessageFns<PortalFrontendConfiguration
     }
     for (const v of message.additionalBuildInvocationColumns) {
       PortalFrontendConfiguration_AdditionalColumn.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.perfettoUrl !== "") {
+      writer.uint32(58).string(message.perfettoUrl);
     }
     return writer;
   },
@@ -231,6 +240,14 @@ export const PortalFrontendConfiguration: MessageFns<PortalFrontendConfiguration
           );
           continue;
         }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.perfettoUrl = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -276,6 +293,11 @@ export const PortalFrontendConfiguration: MessageFns<PortalFrontendConfiguration
           PortalFrontendConfiguration_AdditionalColumn.fromJSON(e)
         )
         : [],
+      perfettoUrl: isSet(object.perfettoUrl)
+        ? globalThis.String(object.perfettoUrl)
+        : isSet(object.perfetto_url)
+        ? globalThis.String(object.perfetto_url)
+        : "",
     };
   },
 
@@ -303,6 +325,9 @@ export const PortalFrontendConfiguration: MessageFns<PortalFrontendConfiguration
         PortalFrontendConfiguration_AdditionalColumn.toJSON(e)
       );
     }
+    if (message.perfettoUrl !== "") {
+      obj.perfettoUrl = message.perfettoUrl;
+    }
     return obj;
   },
 
@@ -324,6 +349,7 @@ export const PortalFrontendConfiguration: MessageFns<PortalFrontendConfiguration
       object.additionalBuildInvocationColumns?.map((e) =>
         PortalFrontendConfiguration_AdditionalColumn.fromPartial(e)
       ) || [];
+    message.perfettoUrl = object.perfettoUrl ?? "";
     return message;
   },
 };

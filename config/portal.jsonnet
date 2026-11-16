@@ -148,6 +148,7 @@ local adminAuthorizer = { allow: {} };
     frontendConfig: {
       companyName: 'Example Co',
       grpcBackendUrl: 'grpc://localhost:8082',
+      perfettoUrl: 'https://ui.perfetto.dev',
       featureFlags: {
         home: {
           fileUpload: {},
