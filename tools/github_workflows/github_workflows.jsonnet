@@ -138,7 +138,7 @@ local lint_steps = [
       push: { branches: ["main"] },
       workflow_dispatch: null,
     },
-    permissions: { contents: "read", "packages": "write" },
+    permissions: { contents: "write", "packages": "write" },
     jobs: {
       publish_backend: {
         name: "Build and publish docker image",
@@ -150,6 +150,33 @@ local lint_steps = [
           {
             name: "Build and push backend",
             run: "bazel run --stamp //cmd/bb_portal:bb_portal_container_push"
+          },
+          {
+            name: 'Set release Git user',
+            run: |||
+              git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git config --global user.name "github-actions[bot]"
+            |||,
+          },
+          {
+            name: 'Generate tag',
+            id: 'create_tag',
+            run: |||
+              BUILD_SCM_REVISION=$(git rev-parse --short HEAD)
+              BUILD_SCM_TIMESTAMP=$(TZ=UTC date --date "@$(git show -s --format=%ct HEAD)" +%Y%m%dT%H%M%SZ)
+              RELEASE_TAG="${BUILD_SCM_TIMESTAMP}-${BUILD_SCM_REVISION}"
+              git tag $RELEASE_TAG
+              git push origin "$RELEASE_TAG"
+              echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+            |||,
+          },
+          {
+            name: 'Create GitHub release',
+            uses: 'softprops/action-gh-release@v2',
+            with: {
+              make_latest: true,
+              tag_name: '${{ steps.create_tag.outputs.release_tag }}',
+            },
           },
         ],
       },
