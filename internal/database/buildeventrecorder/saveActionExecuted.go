@@ -97,7 +97,7 @@ func (r *buildEventRecorder) saveActionExecuted(ctx context.Context, tx database
 		create.SetFailureCode(failureCode)
 	}
 	if actionExecuted.StartTime != nil {
-		create.SetStartTime(actionExecuted.EndTime.AsTime())
+		create.SetStartTime(actionExecuted.StartTime.AsTime())
 	}
 	if actionExecuted.EndTime != nil {
 		create.SetEndTime(actionExecuted.EndTime.AsTime())
