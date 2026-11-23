@@ -137,6 +137,7 @@ func createTestResultsBulk(ctx context.Context, invocationDbID, instanceNameDbID
 
 		// Default to NULL. An empty string will make the database sad.
 		params.Warnings[i] = "null"
+		params.TimingBreakdowns[i] = "null"
 		if testResult.Warning != nil {
 			if warningsJSON, err := json.Marshal(testResult.Warning); err == nil {
 				params.Warnings[i] = string(warningsJSON)
@@ -149,7 +150,6 @@ func createTestResultsBulk(ctx context.Context, invocationDbID, instanceNameDbID
 			params.ExitCodes[i] = ei.ExitCode
 			params.Hostnames[i] = ei.Hostname
 
-			params.TimingBreakdowns[i] = "null"
 			tb := createTimingBreakdownRecursive(ei.TimingBreakdown)
 			if tb != nil {
 				if tbJSON, err := json.Marshal(tb); err == nil {
