@@ -158,3 +158,86 @@ func TestSaveTestResultBatchLinksOutputsToOwnTestResult(t *testing.T) {
 	}
 	require.Equal(t, expectedHash, got)
 }
+
+// TestSaveTestResultWithoutExecutionInfo verifies that a TestResult event
+// without ExecutionInfo can be stored. ExecutionInfo is optional, so the
+// event omits it.
+func TestSaveTestResultWithoutExecutionInfo(t *testing.T) {
+	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
+	db := testutils.SetupTestDB(t, dbProvider)
+
+	recorder, err := buildeventrecorder.NewBuildEventRecorder(
+		ctx,
+		db,
+		auth.NewStaticAuthorizer(func(digest.InstanceName) bool { return true }),
+		&bb_portal.BuildEventStreamService_SaveDataLevel{
+			Level: &bb_portal.BuildEventStreamService_SaveDataLevel_BasicAndTarget{
+				BasicAndTarget: &emptypb.Empty{},
+			},
+		},
+		noop.NewTracerProvider(),
+		"",
+		uuid.New().String(),
+		&buildeventrecorder.DataExtractors{},
+		"",
+		10*time.Second,
+	)
+	require.NoError(t, err)
+
+	const (
+		configID = "cfg"
+		label    = "//pkg:a_test"
+	)
+	configuration := &bes.BuildEventId_ConfigurationId{Id: configID}
+
+	var seq uint32
+	event := func(be *bes.BuildEvent) buildeventrecorder.BuildEventWithInfo {
+		seq++
+		return buildeventrecorder.BuildEventWithInfo{Event: be, SequenceNumber: seq}
+	}
+
+	setup := []buildeventrecorder.BuildEventWithInfo{
+		event(&bes.BuildEvent{
+			Id:      &bes.BuildEventId{Id: &bes.BuildEventId_Configuration{Configuration: configuration}},
+			Payload: &bes.BuildEvent_Configuration{Configuration: &bes.Configuration{Mnemonic: "k8-fastbuild"}},
+		}),
+		event(&bes.BuildEvent{
+			Id: &bes.BuildEventId{Id: &bes.BuildEventId_TargetConfigured{
+				TargetConfigured: &bes.BuildEventId_TargetConfiguredId{Label: label},
+			}},
+			Payload: &bes.BuildEvent_Configured{Configured: &bes.TargetConfigured{TargetKind: "go_test rule"}},
+		}),
+		event(&bes.BuildEvent{
+			Id: &bes.BuildEventId{Id: &bes.BuildEventId_TargetCompleted{
+				TargetCompleted: &bes.BuildEventId_TargetCompletedId{Label: label, Configuration: configuration},
+			}},
+			Children: []*bes.BuildEventId{{Id: &bes.BuildEventId_TestSummary{
+				TestSummary: &bes.BuildEventId_TestSummaryId{Label: label, Configuration: configuration},
+			}}},
+			Payload: &bes.BuildEvent_Completed{Completed: &bes.TargetComplete{Success: true}},
+		}),
+	}
+	require.NoError(t, recorder.SaveBatch(ctx, setup))
+
+	// The test result intentionally has no ExecutionInfo.
+	require.NoError(t, recorder.SaveBatch(ctx, []buildeventrecorder.BuildEventWithInfo{
+		event(&bes.BuildEvent{
+			Id: &bes.BuildEventId{Id: &bes.BuildEventId_TestResult{
+				TestResult: &bes.BuildEventId_TestResultId{
+					Label:         label,
+					Configuration: configuration,
+					Run:           1,
+					Shard:         1,
+					Attempt:       1,
+				},
+			}},
+			Payload: &bes.BuildEvent_TestResult{TestResult: &bes.TestResult{
+				Status: bes.TestStatus_PASSED,
+			}},
+		}),
+	}))
+
+	count, err := db.Ent().TestResult.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+}
