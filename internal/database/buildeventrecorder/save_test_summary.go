@@ -123,7 +123,7 @@ func (r *buildEventRecorder) saveTestSummaryBatch(ctx context.Context, batch []B
 		return util.StatusWrap(err, "Failed to bulk update test summaries")
 	}
 	if affectedRows != int64(len(filteredBatch)) {
-		return status.Errorf(codes.Internal, "Expected to update %d test summaries, but only updated %d", len(batch), affectedRows)
+		return status.Errorf(codes.Internal, "Expected to update %d test summaries, but only updated %d", len(filteredBatch), affectedRows)
 	}
 
 	if err := r.saveHandledEventsForBatch(ctx, batch, tx); err != nil {
