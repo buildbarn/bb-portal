@@ -48,6 +48,7 @@ func parseDatabaseConfiguration(t *testing.T, extraFields string) *bb_portal.Dat
 		`+extraFields+`
 		"cleanupConfiguration": {
 			"cleanupInterval": "60s",
+			"sweepPeriod": "3600s",
 			"invocationMessageTimeout": "3600s",
 			"invocationRetention": "604800s"
 		}

@@ -31,6 +31,7 @@ type DbCleanupService struct {
 	counter                  int64
 	clock                    clock.Clock
 	cleanupInterval          time.Duration
+	sweepPeriod              time.Duration
 	invocationMessageTimeout time.Duration
 	invocationRetention      time.Duration
 	tracer                   trace.Tracer
@@ -55,6 +56,11 @@ func NewDbCleanupService(
 		return nil, util.StatusWrap(err, "Failed to parse cleanupInterval parameter time")
 	}
 
+	sweepPeriod := cleanupConfiguration.SweepPeriod
+	if err := sweepPeriod.CheckValid(); err != nil {
+		return nil, util.StatusWrap(err, "Failed to parse sweepPeriod parameter time")
+	}
+
 	invocationMessageTimeout := cleanupConfiguration.InvocationMessageTimeout
 	if err := invocationMessageTimeout.CheckValid(); err != nil {
 		return nil, util.StatusWrap(err, "Failed to parse invocationMessageTimeout parameter time")
@@ -71,6 +77,7 @@ func NewDbCleanupService(
 		clock:                    clock,
 		batcher:                  batcher,
 		cleanupInterval:          cleanupInterval.AsDuration(),
+		sweepPeriod:              sweepPeriod.AsDuration(),
 		invocationMessageTimeout: invocationMessageTimeout.AsDuration(),
 		invocationRetention:      invocationRetention.AsDuration(),
 		tracer:                   tracerProvider.Tracer("github.com/buildbarn/bb-portal/internal/database/dbcleanupservice"),

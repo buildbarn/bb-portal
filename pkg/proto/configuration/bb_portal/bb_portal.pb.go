@@ -752,6 +752,7 @@ func (x *Database_DatabaseConnectionPoolConfiguration) GetConnectionMaxIdleTime(
 type Database_CleanupConfiguration struct {
 	state                    protoimpl.MessageState `protogen:"open.v1"`
 	CleanupInterval          *durationpb.Duration   `protobuf:"bytes,1,opt,name=cleanup_interval,json=cleanupInterval,proto3" json:"cleanup_interval,omitempty"`
+	SweepPeriod              *durationpb.Duration   `protobuf:"bytes,6,opt,name=sweep_period,json=sweepPeriod,proto3" json:"sweep_period,omitempty"`
 	InvocationMessageTimeout *durationpb.Duration   `protobuf:"bytes,3,opt,name=invocation_message_timeout,json=invocationMessageTimeout,proto3" json:"invocation_message_timeout,omitempty"`
 	InvocationRetention      *durationpb.Duration   `protobuf:"bytes,4,opt,name=invocation_retention,json=invocationRetention,proto3" json:"invocation_retention,omitempty"`
 	CompletedActionRetention *durationpb.Duration   `protobuf:"bytes,5,opt,name=completed_action_retention,json=completedActionRetention,proto3" json:"completed_action_retention,omitempty"`
@@ -792,6 +793,13 @@ func (*Database_CleanupConfiguration) Descriptor() ([]byte, []int) {
 func (x *Database_CleanupConfiguration) GetCleanupInterval() *durationpb.Duration {
 	if x != nil {
 		return x.CleanupInterval
+	}
+	return nil
+}
+
+func (x *Database_CleanupConfiguration) GetSweepPeriod() *durationpb.Duration {
+	if x != nil {
+		return x.SweepPeriod
 	}
 	return nil
 }
@@ -1160,7 +1168,7 @@ var File_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_por
 
 const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDesc = "" +
 	"\n" +
-	"Pgithub.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal/bb_portal.proto\x12!buildbarn.configuration.bb_portal\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1aNgithub.com/buildbarn/bb-portal/pkg/proto/configuration/frontend/frontend.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/auth/auth.proto\x1aQgithub.com/buildbarn/bb-storage/pkg/proto/configuration/blobstore/blobstore.proto\x1aKgithub.com/buildbarn/bb-storage/pkg/proto/configuration/global/global.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/grpc/grpc.proto\x1aPgithub.com/buildbarn/bb-storage/pkg/proto/configuration/http/server/server.proto\x1aOgithub.com/buildbarn/bb-storage/pkg/proto/configuration/jmespath/jmespath.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/zstd/zstd.proto\"\xaa\v\n" +
+	"Pgithub.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal/bb_portal.proto\x12!buildbarn.configuration.bb_portal\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1aNgithub.com/buildbarn/bb-portal/pkg/proto/configuration/frontend/frontend.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/auth/auth.proto\x1aQgithub.com/buildbarn/bb-storage/pkg/proto/configuration/blobstore/blobstore.proto\x1aKgithub.com/buildbarn/bb-storage/pkg/proto/configuration/global/global.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/grpc/grpc.proto\x1aPgithub.com/buildbarn/bb-storage/pkg/proto/configuration/http/server/server.proto\x1aOgithub.com/buildbarn/bb-storage/pkg/proto/configuration/jmespath/jmespath.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/zstd/zstd.proto\"\xe8\v\n" +
 	"\bDatabase\x12X\n" +
 	"\bpostgres\x18\x02 \x01(\v2:.buildbarn.configuration.bb_portal.Database.PostgresSourceH\x00R\bpostgres\x12\x93\x01\n" +
 	"\x1dconnection_pool_configuration\x18\x03 \x01(\v2O.buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfigurationR\x1bconnectionPoolConfiguration\x12u\n" +
@@ -1172,9 +1180,10 @@ const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_p
 	"\x14max_open_connections\x18\x01 \x01(\x05R\x12maxOpenConnections\x120\n" +
 	"\x14max_idle_connections\x18\x02 \x01(\x05R\x12maxIdleConnections\x12Q\n" +
 	"\x17connection_max_lifetime\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x15connectionMaxLifetime\x12R\n" +
-	"\x18connection_max_idle_time\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x15connectionMaxIdleTime\x1a\xdc\x02\n" +
+	"\x18connection_max_idle_time\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x15connectionMaxIdleTime\x1a\x9a\x03\n" +
 	"\x14CleanupConfiguration\x12D\n" +
-	"\x10cleanup_interval\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\x0fcleanupInterval\x12W\n" +
+	"\x10cleanup_interval\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\x0fcleanupInterval\x12<\n" +
+	"\fsweep_period\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\vsweepPeriod\x12W\n" +
 	"\x1ainvocation_message_timeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x18invocationMessageTimeout\x12L\n" +
 	"\x14invocation_retention\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x13invocationRetention\x12W\n" +
 	"\x1acompleted_action_retention\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\x18completedActionRetention\x1a\xea\x01\n" +
@@ -1321,24 +1330,25 @@ var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_por
 	16, // 33: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_lifetime:type_name -> google.protobuf.Duration
 	16, // 34: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_idle_time:type_name -> google.protobuf.Duration
 	16, // 35: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.cleanup_interval:type_name -> google.protobuf.Duration
-	16, // 36: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_message_timeout:type_name -> google.protobuf.Duration
-	16, // 37: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_retention:type_name -> google.protobuf.Duration
-	16, // 38: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.completed_action_retention:type_name -> google.protobuf.Duration
-	25, // 39: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply:type_name -> google.protobuf.Empty
-	25, // 40: buildbarn.configuration.bb_portal.Database.SchemaManagement.verify:type_name -> google.protobuf.Empty
-	25, // 41: buildbarn.configuration.bb_portal.Database.SchemaManagement.skip:type_name -> google.protobuf.Empty
-	25, // 42: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply_and_exit:type_name -> google.protobuf.Empty
-	25, // 43: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic:type_name -> google.protobuf.Empty
-	25, // 44: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic_and_target:type_name -> google.protobuf.Empty
-	17, // 45: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.external_id_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	17, // 46: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.display_name_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	17, // 47: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.user_info_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	25, // 48: buildbarn.configuration.bb_portal.FrontendService.FrontendSource.embedded:type_name -> google.protobuf.Empty
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	16, // 36: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.sweep_period:type_name -> google.protobuf.Duration
+	16, // 37: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_message_timeout:type_name -> google.protobuf.Duration
+	16, // 38: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_retention:type_name -> google.protobuf.Duration
+	16, // 39: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.completed_action_retention:type_name -> google.protobuf.Duration
+	25, // 40: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply:type_name -> google.protobuf.Empty
+	25, // 41: buildbarn.configuration.bb_portal.Database.SchemaManagement.verify:type_name -> google.protobuf.Empty
+	25, // 42: buildbarn.configuration.bb_portal.Database.SchemaManagement.skip:type_name -> google.protobuf.Empty
+	25, // 43: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply_and_exit:type_name -> google.protobuf.Empty
+	25, // 44: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic:type_name -> google.protobuf.Empty
+	25, // 45: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic_and_target:type_name -> google.protobuf.Empty
+	17, // 46: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.external_id_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	17, // 47: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.display_name_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	17, // 48: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.user_info_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	25, // 49: buildbarn.configuration.bb_portal.FrontendService.FrontendSource.embedded:type_name -> google.protobuf.Empty
+	50, // [50:50] is the sub-list for method output_type
+	50, // [50:50] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() {
