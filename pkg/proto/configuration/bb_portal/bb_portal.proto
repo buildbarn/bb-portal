@@ -59,6 +59,10 @@ message Database {
     // avoid accidental synchronization with other instances.
     // Recommended value: '60s'
     google.protobuf.Duration cleanup_interval = 1;
+    // The time it takes to sweep each table once. Raising this value
+    // spreads the cleanup load over a longer period.
+    // Recommended value: '3600s' (i.e., 1 hour)
+    google.protobuf.Duration sweep_period = 6;
     // If an invocation that has not yet received the last message in the BES
     // stream does not receive any new messages within this duration, the
     // invocation is considered abandoned, and will be locked to prevent further
