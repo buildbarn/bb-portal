@@ -18,7 +18,6 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/auth"
 	"github.com/buildbarn/bb-storage/pkg/digest"
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace/noop"
 	"google.golang.org/grpc/codes"
@@ -59,14 +58,6 @@ func TestFindOrCreateInstanceName(t *testing.T) {
 func TestFindOrCreateInvocation(t *testing.T) {
 	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
 
-	invocationsGaugeVec := prometheus.NewGaugeVec(
-		prometheus.GaugeOpts{
-			Name: "test_bazel_invocations_total",
-			Help: "Test gauge for bazel invocations.",
-		},
-		[]string{"user_type"},
-	)
-
 	t.Run("ReconnectExistingUnlocked", func(t *testing.T) {
 		db := testutils.SetupTestDB(t, dbProvider)
 		instanceNameDbID, err := buildeventrecorder.FindOrCreateInstanceName(ctx, db, "testInstance")
@@ -74,11 +65,11 @@ func TestFindOrCreateInvocation(t *testing.T) {
 		invocationId := uuid.New()
 
 		firstID, err := buildeventrecorder.FindOrCreateInvocation(
-			ctx, db, invocationId, instanceNameDbID, nil, invocationsGaugeVec,
+			ctx, db, invocationId, instanceNameDbID, nil,
 		)
 		require.NoError(t, err)
 		secondID, err := buildeventrecorder.FindOrCreateInvocation(
-			ctx, db, invocationId, instanceNameDbID, nil, invocationsGaugeVec,
+			ctx, db, invocationId, instanceNameDbID, nil,
 		)
 		require.NoError(t, err, "Failed to reconnect to unlocked invocation")
 		require.Equal(t, firstID, secondID)
@@ -92,13 +83,13 @@ func TestFindOrCreateInvocation(t *testing.T) {
 		invocationID := uuid.New()
 
 		id, err := buildeventrecorder.FindOrCreateInvocation(
-			ctx, db, invocationID, instanceNameDbID, nil, invocationsGaugeVec,
+			ctx, db, invocationID, instanceNameDbID, nil,
 		)
 		require.NoError(t, err)
 		err = client.BazelInvocation.UpdateOneID(id).SetBepCompleted(true).Exec(ctx)
 		require.NoError(t, err)
 		_, err = buildeventrecorder.FindOrCreateInvocation(
-			ctx, db, invocationID, instanceNameDbID, nil, invocationsGaugeVec,
+			ctx, db, invocationID, instanceNameDbID, nil,
 		)
 		require.Error(t, err)
 		st, ok := status.FromError(err)

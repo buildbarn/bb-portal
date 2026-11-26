@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/buildbarn/bb-portal/ent/gen/ent/authenticateduser"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
@@ -16,8 +15,6 @@ func (dc *DbCleanupService) RemoveInactiveUsers(ctx context.Context) (int64, err
 	if err != nil {
 		return 0, util.StatusWrap(err, "Failed to remove inactive users")
 	}
-
-	prometheusmetrics.SyncAuthenticatedUsersCount(ctx, dc.db.Ent())
 
 	return int64(deletedUsers), nil
 }
