@@ -15,14 +15,12 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
 	"github.com/buildbarn/bb-portal/pkg/authmetadataextraction"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-storage/pkg/auth"
 	"github.com/buildbarn/bb-storage/pkg/jmespath"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
@@ -123,7 +121,7 @@ func NewBuildEventRecorder(
 	}
 	defer tx.Rollback()
 
-	userDbID, err := FindOrCreateAuthenticatedUser(ctx, tx, dataExtractors.AuthMetadataExtractors, prometheusmetrics.AuthenticatedUsersCount)
+	userDbID, err := FindOrCreateAuthenticatedUser(ctx, tx, dataExtractors.AuthMetadataExtractors)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to find or create authenticated user")
 	}
@@ -131,7 +129,7 @@ func NewBuildEventRecorder(
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to find or create instance name")
 	}
-	invocationDbID, err := FindOrCreateInvocation(ctx, tx, invocationUUID, instanceNameDbID, userDbID, prometheusmetrics.Invocations)
+	invocationDbID, err := FindOrCreateInvocation(ctx, tx, invocationUUID, instanceNameDbID, userDbID)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to find or create bazel invocation")
 	}
@@ -162,7 +160,6 @@ func FindOrCreateAuthenticatedUser(
 	ctx context.Context,
 	db database.Handle,
 	authMetadataExtractors *authmetadataextraction.AuthMetadataExtractors,
-	authenticatedUsersGauge prometheus.Gauge,
 ) (*int64, error) {
 	userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, authMetadataExtractors)
 	if userSummary == nil {
@@ -198,9 +195,6 @@ func FindOrCreateAuthenticatedUser(
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to create authenticated user")
 	}
-	if authenticatedUserDb.Created {
-		authenticatedUsersGauge.Inc()
-	}
 
 	return &authenticatedUserDb.ID, nil
 }
@@ -227,7 +221,6 @@ func FindOrCreateInvocation(
 	invocationUUID uuid.UUID,
 	instanceNameDbID int64,
 	authenticatedUserDbID *int64,
-	invocationsGaugeVec *prometheus.GaugeVec,
 ) (int64, error) {
 	var userID pgtype.Int8
 	if authenticatedUserDbID != nil {
@@ -249,13 +242,6 @@ func FindOrCreateInvocation(
 			)
 		}
 		return 0, util.StatusWrap(err, "Failed to create bazel invocation")
-	}
-	if invocationDb.Created {
-		if authenticatedUserDbID != nil {
-			invocationsGaugeVec.WithLabelValues(prometheusmetrics.AuthenticatedUsersLabel).Inc()
-		} else {
-			invocationsGaugeVec.WithLabelValues(prometheusmetrics.UnauthenticatedUsersLabel).Inc()
-		}
 	}
 
 	return invocationDb.ID, nil
