@@ -11,11 +11,9 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/embedded"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	bb_zstd "github.com/buildbarn/bb-storage/pkg/zstd"
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace/noop"
 	"google.golang.org/grpc/codes"
@@ -128,10 +126,6 @@ func TestInitializeDatabaseSkipUsesExistingSchema(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Use a sentinel so the assertion below cannot pass on a value
-	// left behind by another test.
-	prometheusmetrics.AuthenticatedUsersCount.Set(-1)
-
 	dbClient, dbCleanupService, err := initializeDatabase(
 		context.Background(),
 		parseDatabaseConfiguration(t, `"schemaManagement": {"skip": {}},`),
@@ -143,7 +137,9 @@ func TestInitializeDatabaseSkipUsesExistingSchema(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, dbClient)
 	require.NotNil(t, dbCleanupService)
-	require.Equal(t, 1.0, testutil.ToFloat64(prometheusmetrics.AuthenticatedUsersCount))
+	count, err := dbClient.Ent().AuthenticatedUser.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
 }
 
 func installSchema(t *testing.T, connection *sql.DB) {

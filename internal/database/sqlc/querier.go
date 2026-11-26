@@ -55,6 +55,10 @@ type Querier interface {
 	FindMappedTargets(ctx context.Context, arg FindMappedTargetsParams) ([]FindMappedTargetsRow, error)
 	FindTargets(ctx context.Context, arg FindTargetsParams) ([]FindTargetsRow, error)
 	GetInvocationsForLogCompactionFromPages(ctx context.Context, arg GetInvocationsForLogCompactionFromPagesParams) ([]GetInvocationsForLogCompactionFromPagesRow, error)
+	//
+	// Collects the counts reported by the metrics service in a single
+	// query.
+	GetMetrics(ctx context.Context) (GetMetricsRow, error)
 	GetOrCreateEventMetadata(ctx context.Context, bazelInvocationID int64) (GetOrCreateEventMetadataRow, error)
 	InsertMissingDigests(ctx context.Context, arg InsertMissingDigestsParams) error
 	InsertMissingFilePaths(ctx context.Context, arg InsertMissingFilePathsParams) error

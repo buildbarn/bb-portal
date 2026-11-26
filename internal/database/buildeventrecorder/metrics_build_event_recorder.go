@@ -4,16 +4,24 @@ import (
 	"context"
 	"math/bits"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+const (
+	namespace = "buildbarn"
+	subsystem = "portal"
+)
+
 var (
+	registerMetricsOnce sync.Once
+
 	saveBatchDuration = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Namespace: "buildbarn",
-			Subsystem: "portal",
+			Namespace: namespace,
+			Subsystem: subsystem,
 			Name:      "build_event_recorder_save_batch_duration_seconds",
 			Help:      "Time spent saving a batch of build events in seconds.",
 			Buckets:   prometheus.ExponentialBuckets(0.001, 2, 17),
@@ -22,8 +30,8 @@ var (
 	)
 	saveBatchSize = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Namespace: "buildbarn",
-			Subsystem: "portal",
+			Namespace: namespace,
+			Subsystem: subsystem,
 			Name:      "build_event_recorder_save_batch_size",
 			Help:      "Number of build events saved in a batch.",
 			Buckets:   prometheus.ExponentialBuckets(1, 2, 17),
@@ -32,7 +40,7 @@ var (
 	)
 )
 
-func init() {
+func registerMetrics() {
 	prometheus.MustRegister(saveBatchDuration)
 	prometheus.MustRegister(saveBatchSize)
 }
@@ -48,6 +56,10 @@ type metricsBuildEventRecorder struct {
 // NewMetricsBuildEventRecorder decorates a BuildEventRecorder with
 // prometheus metrics.
 func NewMetricsBuildEventRecorder(buildEventRecorder BuildEventRecorder) BuildEventRecorder {
+	registerMetricsOnce.Do(func() {
+		registerMetrics()
+	})
+
 	return &metricsBuildEventRecorder{
 		buildEventRecorder,
 	}
