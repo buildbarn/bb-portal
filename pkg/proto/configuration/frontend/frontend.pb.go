@@ -30,6 +30,7 @@ type PortalFrontendConfiguration struct {
 	FooterContent                    []*PortalFrontendConfiguration_FooterElement    `protobuf:"bytes,4,rep,name=footer_content,json=footerContent,proto3" json:"footer_content,omitempty"`
 	AdditionalBuildColumns           []*PortalFrontendConfiguration_AdditionalColumn `protobuf:"bytes,5,rep,name=additional_build_columns,json=additionalBuildColumns,proto3" json:"additional_build_columns,omitempty"`
 	AdditionalBuildInvocationColumns []*PortalFrontendConfiguration_AdditionalColumn `protobuf:"bytes,6,rep,name=additional_build_invocation_columns,json=additionalBuildInvocationColumns,proto3" json:"additional_build_invocation_columns,omitempty"`
+	PerfettoUrl                      string                                          `protobuf:"bytes,7,opt,name=perfetto_url,json=perfettoUrl,proto3" json:"perfetto_url,omitempty"`
 	unknownFields                    protoimpl.UnknownFields
 	sizeCache                        protoimpl.SizeCache
 }
@@ -104,6 +105,13 @@ func (x *PortalFrontendConfiguration) GetAdditionalBuildInvocationColumns() []*P
 		return x.AdditionalBuildInvocationColumns
 	}
 	return nil
+}
+
+func (x *PortalFrontendConfiguration) GetPerfettoUrl() string {
+	if x != nil {
+		return x.PerfettoUrl
+	}
+	return ""
 }
 
 type PortalFrontendConfiguration_FeatureFlags struct {
@@ -544,14 +552,15 @@ var File_github_com_buildbarn_bb_portal_pkg_proto_configuration_frontend_fronten
 
 const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_frontend_frontend_proto_rawDesc = "" +
 	"\n" +
-	"Ngithub.com/buildbarn/bb-portal/pkg/proto/configuration/frontend/frontend.proto\x12 buildbarn.configuration.frontend\x1a\x1bgoogle/protobuf/empty.proto\"\xc1\x0e\n" +
+	"Ngithub.com/buildbarn/bb-portal/pkg/proto/configuration/frontend/frontend.proto\x12 buildbarn.configuration.frontend\x1a\x1bgoogle/protobuf/empty.proto\"\xe4\x0e\n" +
 	"\x1bPortalFrontendConfiguration\x12o\n" +
 	"\rfeature_flags\x18\x01 \x01(\v2J.buildbarn.configuration.frontend.PortalFrontendConfiguration.FeatureFlagsR\ffeatureFlags\x12(\n" +
 	"\x10grpc_backend_url\x18\x02 \x01(\tR\x0egrpcBackendUrl\x12!\n" +
 	"\fcompany_name\x18\x03 \x01(\tR\vcompanyName\x12r\n" +
 	"\x0efooter_content\x18\x04 \x03(\v2K.buildbarn.configuration.frontend.PortalFrontendConfiguration.FooterElementR\rfooterContent\x12\x88\x01\n" +
 	"\x18additional_build_columns\x18\x05 \x03(\v2N.buildbarn.configuration.frontend.PortalFrontendConfiguration.AdditionalColumnR\x16additionalBuildColumns\x12\x9d\x01\n" +
-	"#additional_build_invocation_columns\x18\x06 \x03(\v2N.buildbarn.configuration.frontend.PortalFrontendConfiguration.AdditionalColumnR additionalBuildInvocationColumns\x1a\x89\x06\n" +
+	"#additional_build_invocation_columns\x18\x06 \x03(\v2N.buildbarn.configuration.frontend.PortalFrontendConfiguration.AdditionalColumnR additionalBuildInvocationColumns\x12!\n" +
+	"\fperfetto_url\x18\a \x01(\tR\vperfettoUrl\x1a\x89\x06\n" +
 	"\fFeatureFlags\x12g\n" +
 	"\x04home\x18\x01 \x01(\v2S.buildbarn.configuration.frontend.PortalFrontendConfiguration.FeatureFlags.HomePageR\x04home\x12l\n" +
 	"\x03bes\x18\x02 \x01(\v2Z.buildbarn.configuration.frontend.PortalFrontendConfiguration.FeatureFlags.BesFeatureFlagsR\x03bes\x120\n" +

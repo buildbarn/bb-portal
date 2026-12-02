@@ -6,10 +6,11 @@ import {
 import { Button, Dropdown, type MenuProps, Space, Tooltip } from "antd";
 import type { FileDetailsFragment } from "@/graphql/__generated__/graphql";
 import { digestFunction_ValueFromJSON } from "@/lib/grpc-client/build/bazel/remote/execution/v2/remote_execution";
+import { env } from "@/utils/env";
 import { useCheckDataExists } from "@/utils/fetchCasObject";
 import { generateFileUrlFromGraphqlFile } from "@/utils/urlGenerator";
 
-const PERFETTO_URL = "https://ui.perfetto.dev";
+const PERFETTO_URL = env.perfettoUrl ?? "https://ui.perfetto.dev";
 
 const fetchProfileFile = async (
   profile: FileDetailsFragment,
