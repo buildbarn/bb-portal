@@ -69,6 +69,7 @@ local adminAuthorizer = { allow: {} };
     },
     cleanupConfiguration: {
       cleanupInterval: '60s',
+      sweepPeriod: '3600s',
       invocationMessageTimeout: '3600s',
       invocationRetention: '604800s',
       completedActionRetention: '604800s',
