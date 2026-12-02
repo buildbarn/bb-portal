@@ -27,6 +27,7 @@ const WorkerSearchSchema = z.object({
   workerStatusFilter: z.enum(WorkerListStatus).catch(WorkerListStatus.ALL),
   sizeClassQueueName: SizeClassQueueNameSchema.optional().catch(undefined),
   cursor: z.record(z.string(), z.string()).optional(),
+  workerFilter: z.record(z.string(), z.string()).optional(),
 });
 
 export type WorkerSearchParams = Omit<
@@ -56,7 +57,8 @@ export const Route = createFileRoute("/scheduler/worker")({
 });
 
 function RouteComponent() {
-  const { workerStatusFilter, sizeClassQueueName, cursor } = Route.useSearch();
+  const { workerStatusFilter, sizeClassQueueName, cursor, workerFilter } =
+    Route.useSearch();
 
   // beforeLoad redirects without a queue.
   if (!sizeClassQueueName) {
@@ -68,6 +70,7 @@ function RouteComponent() {
       workerStatusFilter={workerStatusFilter}
       sizeClassQueueName={sizeClassQueueName}
       cursor={cursor}
+      workerFilter={workerFilter}
     />
   );
 }
