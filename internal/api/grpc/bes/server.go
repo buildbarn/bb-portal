@@ -40,6 +40,7 @@ func NewBuildEventServer(
 	dependenciesGroup program.Group,
 	grpcClientFactory bb_grpc.ClientFactory,
 	tracerProvider trace.TracerProvider,
+	connectionMetadataLogger buildeventrecorder.ConnectionMetadataLogger,
 ) (*BuildEventServer, error) {
 	saveDataLevel := configuration.SaveDataLevel
 	if saveDataLevel == nil || saveDataLevel.Level == nil {
@@ -59,6 +60,7 @@ func NewBuildEventServer(
 				dataExtractors,
 				configuration.BuildKey,
 				1*time.Second,
+				connectionMetadataLogger,
 			)
 			if err != nil {
 				return nil, err
@@ -140,7 +142,6 @@ func (s *BuildEventServer) PublishBuildToolEventStream(stream build.PublishBuild
 	if err != nil {
 		return util.StatusWrap(err, "Could not initialize build event recorder")
 	}
-	buildEventRecorder.StartLoggingConnectionMetadata(ctx)
 
 	errChan := make(chan error, 1)
 	go func() {
