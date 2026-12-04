@@ -10,7 +10,6 @@ import (
 
 	"github.com/RoaringBitmap/roaring"
 	bes "github.com/bazelbuild/bazel/src/main/java/com/google/devtools/build/lib/buildeventstream/proto"
-	"github.com/buildbarn/bb-portal/ent/gen/ent/connectionmetadata"
 	apicommon "github.com/buildbarn/bb-portal/internal/api/common"
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
@@ -41,10 +40,6 @@ type BuildEventWithInfo struct {
 // BuildEventRecorder performs the actual recording of build events for
 // an invocation to the storage layer.
 type BuildEventRecorder interface {
-	// StartLoggingConnectionMetadata starts a logging routine that will
-	// log that there is a connection alive and well for the specific
-	// invocation.
-	StartLoggingConnectionMetadata(ctx context.Context)
 	// SaveBatch saves a batch of build events to the storage layer.
 	SaveBatch(ctx context.Context, batch []BuildEventWithInfo) error
 }
@@ -92,6 +87,7 @@ func NewBuildEventRecorder(
 	dataExtractors *DataExtractors,
 	buildKey string,
 	batchRetryTimeout time.Duration,
+	connectionMetadataLogger ConnectionMetadataLogger,
 ) (BuildEventRecorder, error) {
 	tracer := tracerProvider.Tracer("github.com/buildbarn/bb-portal/internal/database/buildeventrecorder")
 	ctx, span := tracer.Start(
@@ -138,6 +134,8 @@ func NewBuildEventRecorder(
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to commit transaction")
 	}
+
+	connectionMetadataLogger.Register(ctx, invocationDbID)
 
 	return &buildEventRecorder{
 		db:                db,
@@ -245,30 +243,4 @@ func FindOrCreateInvocation(
 	}
 
 	return invocationDb.ID, nil
-}
-
-// StartLoggingConnectionMetadata starts a goroutine that periodically
-// logs connection metadata for the invocation associated with this
-// BuildEventRecorder. It continues to do so until the provided context
-// is canceled.
-func (r *buildEventRecorder) StartLoggingConnectionMetadata(ctx context.Context) {
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			default:
-				// It's both fine and expected that we fail to log
-				// connection metadata. That simply means we do not have
-				// a timestamp for the connection.
-				_ = r.db.Ent().ConnectionMetadata.Create().
-					SetBazelInvocationID(r.InvocationDbID).
-					SetConnectionLastOpenAt(time.Now().UTC()).
-					OnConflictColumns(connectionmetadata.BazelInvocationColumn).
-					UpdateNewValues().
-					Exec(ctx)
-				time.Sleep(1 * time.Second)
-			}
-		}
-	}()
 }

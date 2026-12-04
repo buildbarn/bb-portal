@@ -14,6 +14,18 @@ gomock(
 )
 
 gomock(
+    name = "buildeventrecorder",
+    out = "buildeventrecorder.go",
+    interfaces = [
+        "ConnectionMetadataLogger",
+    ],
+    library = "//internal/database/buildeventrecorder",
+    mockgen_model_library = "@org_uber_go_mock//mockgen/model",
+    mockgen_tool = "@org_uber_go_mock//mockgen",
+    package = "mock",
+)
+
+gomock(
     name = "clock",
     out = "clock.go",
     interfaces = [
@@ -30,6 +42,7 @@ gomock(
 go_library(
     name = "mock",
     srcs = [
+        "buildeventrecorder.go",
         "buildqueuestate.go",
         "clock.go",
         "deps.go",
@@ -38,8 +51,10 @@ go_library(
     visibility = ["//:__subpackages__"],
     # keep
     deps = [
+        "//internal/database/buildeventrecorder",
         "@com_github_buildbarn_bb_remote_execution//pkg/proto/buildqueuestate",
         "@com_github_buildbarn_bb_storage//pkg/clock",
+        "@com_github_buildbarn_bb_storage//pkg/program",
         "@org_golang_google_grpc//:grpc",
         "@org_golang_google_protobuf//types/known/emptypb",
         "@org_uber_go_mock//gomock",
