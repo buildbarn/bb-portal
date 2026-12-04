@@ -12,6 +12,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent"
 	"github.com/buildbarn/bb-portal/internal/database/buildeventrecorder"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
+	"github.com/buildbarn/bb-portal/internal/mock"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-portal/test/testutils"
 	"github.com/buildbarn/bb-storage/pkg/auth"
@@ -19,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace/noop"
+	"go.uber.org/mock/gomock"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -32,6 +34,9 @@ func TestSaveTestResultBatchLinksOutputsToOwnTestResult(t *testing.T) {
 	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
 	db, conn := testutils.SetupTestDBWithConn(t, dbProvider)
 
+	ctrl := gomock.NewController(t)
+	connectionMetadataLogger := mock.NewMockConnectionMetadataLogger(ctrl)
+	connectionMetadataLogger.EXPECT().Register(gomock.Any(), gomock.Any())
 	recorder, err := buildeventrecorder.NewBuildEventRecorder(
 		ctx,
 		db,
@@ -47,6 +52,7 @@ func TestSaveTestResultBatchLinksOutputsToOwnTestResult(t *testing.T) {
 		&buildeventrecorder.DataExtractors{},
 		"",
 		10*time.Second,
+		connectionMetadataLogger,
 	)
 	require.NoError(t, err)
 
@@ -166,6 +172,9 @@ func TestSaveTestResultWithoutExecutionInfo(t *testing.T) {
 	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
 	db := testutils.SetupTestDB(t, dbProvider)
 
+	ctrl := gomock.NewController(t)
+	connectionMetadataLogger := mock.NewMockConnectionMetadataLogger(ctrl)
+	connectionMetadataLogger.EXPECT().Register(gomock.Any(), gomock.Any())
 	recorder, err := buildeventrecorder.NewBuildEventRecorder(
 		ctx,
 		db,
@@ -181,6 +190,7 @@ func TestSaveTestResultWithoutExecutionInfo(t *testing.T) {
 		&buildeventrecorder.DataExtractors{},
 		"",
 		10*time.Second,
+		connectionMetadataLogger,
 	)
 	require.NoError(t, err)
 

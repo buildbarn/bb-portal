@@ -72,6 +72,7 @@ type Querier interface {
 	SelectRedundantIndexes(ctx context.Context) ([]SelectRedundantIndexesRow, error)
 	UpdateBuildTimestampFromInvocation(ctx context.Context, invocationID int64) error
 	UpdateCompletedInvocationWithEndTimeFromEventMetadata(ctx context.Context) (int64, error)
+	UpdateConnectionMetadataLastOpenAt(ctx context.Context, bazelInvocationIds []int64) error
 	UpdateEventMetadata(ctx context.Context, arg UpdateEventMetadataParams) (int64, error)
 	UpdateTestSummariesBulk(ctx context.Context, arg UpdateTestSummariesBulkParams) (int64, error)
 }
