@@ -25,20 +25,14 @@ func ExampleAuthMetadataExtractors() *AuthMetadataExtractors {
 // AuthMetadataFromFields returns authentication metadata
 // from fields used in testing.
 func AuthMetadataFromFields(externalID, displayName *string, userInfo map[string]any) *auth.AuthenticationMetadata {
-	var private map[string]any
-	var public map[string]any
-	if externalID == nil && displayName == nil {
-		private = nil
-	} else {
-		private = map[string]any{}
-		if externalID != nil {
-			private["external_id"] = *externalID
-		}
-		if displayName != nil {
-			private["display_name"] = *displayName
-		}
+	private := map[string]any{}
+	public := map[string]any{}
+	if externalID != nil {
+		private["external_id"] = *externalID
 	}
-
+	if displayName != nil {
+		private["display_name"] = *displayName
+	}
 	if userInfo != nil {
 		public = userInfo
 	}
