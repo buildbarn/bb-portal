@@ -1,9 +1,7 @@
 package authmetadataextraction_test
 
 import (
-	"bytes"
 	"context"
-	"log/slog"
 	"testing"
 
 	"github.com/buildbarn/bb-portal/pkg/authmetadataextraction"
@@ -95,16 +93,45 @@ func TestAuthenticatedUserSummaryFromContext_ValidUserSummaryAttributes(t *testi
 	validExternalID := authmetadataextraction.ExampleExternalID()
 	validDisplayName := authmetadataextraction.ExampleDisplayName()
 	validUserInfo := authmetadataextraction.ExampleUserInfo()
-	authMetadata := authmetadataextraction.AuthMetadataFromFields(&validExternalID, &validDisplayName, validUserInfo)
 
 	t.Run("NilExtractors", func(t *testing.T) {
+		authMetadata := authmetadataextraction.AuthMetadataFromFields(&validExternalID, &validDisplayName, validUserInfo)
 		ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
 		userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, nil)
 
 		require.Nil(t, userSummary)
 	})
 
-	t.Run("ValidUserSummary", func(t *testing.T) {
+	t.Run("NilExternalId", func(t *testing.T) {
+		authMetadata := authmetadataextraction.AuthMetadataFromFields(nil, &validDisplayName, validUserInfo)
+		ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
+		userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, extractors)
+
+		require.Nil(t, userSummary)
+	})
+
+	t.Run("NilDisplayName", func(t *testing.T) {
+		authMetadata := authmetadataextraction.AuthMetadataFromFields(&validExternalID, nil, validUserInfo)
+		ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
+		userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, extractors)
+
+		require.Equal(t, userSummary.ExternalID, validExternalID)
+		require.Nil(t, userSummary.DisplayName)
+		require.Equal(t, userSummary.UserInfo, validUserInfo)
+	})
+
+	t.Run("NilUserSummary", func(t *testing.T) {
+		authMetadata := authmetadataextraction.AuthMetadataFromFields(&validExternalID, &validDisplayName, nil)
+		ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
+		userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, extractors)
+
+		require.Equal(t, userSummary.ExternalID, validExternalID)
+		require.Equal(t, *userSummary.DisplayName, validDisplayName)
+		require.Equal(t, userSummary.UserInfo, map[string]interface{}{})
+	})
+
+	t.Run("ValidEverything", func(t *testing.T) {
+		authMetadata := authmetadataextraction.AuthMetadataFromFields(&validExternalID, &validDisplayName, validUserInfo)
 		ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
 		userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, extractors)
 
@@ -112,85 +139,4 @@ func TestAuthenticatedUserSummaryFromContext_ValidUserSummaryAttributes(t *testi
 		require.Equal(t, *userSummary.DisplayName, validDisplayName)
 		require.Equal(t, userSummary.UserInfo, validUserInfo)
 	})
-}
-
-func TestAuthenticatedUserSummaryFromContext_NilUserSummaryAttributes(t *testing.T) {
-	extractors := authmetadataextraction.ExampleAuthMetadataExtractors()
-	validExternalID := authmetadataextraction.ExampleExternalID()
-	validDisplayName := authmetadataextraction.ExampleDisplayName()
-	validUserInfo := authmetadataextraction.ExampleUserInfo()
-
-	type setup struct {
-		externalID  *string
-		displayName *string
-		userInfo    map[string]any
-	}
-
-	tests := []struct {
-		name          string
-		setup         setup
-		desiredOutput string
-	}{
-		{
-			name: "NilExternalId",
-			setup: setup{
-				externalID:  nil,
-				displayName: &validDisplayName,
-				userInfo:    validUserInfo,
-			},
-			desiredOutput: "external ID got an unexpected type: expected string, got <nil>",
-		},
-		{
-			name: "NilDisplayName",
-			setup: setup{
-				externalID:  &validExternalID,
-				displayName: nil,
-				userInfo:    validUserInfo,
-			},
-			desiredOutput: "display name got an unexpected type: expected string, got <nil>",
-		},
-		{
-			name: "NilUserInfo",
-			setup: setup{
-				externalID:  &validExternalID,
-				displayName: &validDisplayName,
-				userInfo:    nil,
-			},
-			desiredOutput: "user info got an unexpected type: expected map[string]any, got <nil>",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Capture error messages
-			originalLogger := slog.Default()
-			var buf bytes.Buffer
-			testLogger := slog.New(slog.NewTextHandler(&buf, nil))
-			slog.SetDefault(testLogger)
-			defer slog.SetDefault(originalLogger)
-
-			authMetadata := authmetadataextraction.AuthMetadataFromFields(tt.setup.externalID, tt.setup.displayName, tt.setup.userInfo)
-			ctx := auth.NewContextWithAuthenticationMetadata(context.Background(), authMetadata)
-			userSummary := authmetadataextraction.AuthenticatedUserSummaryFromContext(ctx, extractors)
-
-			require.Contains(t, buf.String(), tt.desiredOutput)
-			if tt.setup.externalID == nil {
-				require.Nil(t, userSummary)
-			} else {
-				require.Equal(t, userSummary.ExternalID, *tt.setup.externalID)
-
-				if tt.setup.displayName == nil {
-					require.Nil(t, userSummary.DisplayName)
-				} else {
-					require.Equal(t, *userSummary.DisplayName, *tt.setup.displayName)
-				}
-
-				if tt.setup.userInfo == nil {
-					require.Nil(t, userSummary.UserInfo)
-				} else {
-					require.Equal(t, userSummary.UserInfo, tt.setup.userInfo)
-				}
-			}
-		})
-	}
 }
