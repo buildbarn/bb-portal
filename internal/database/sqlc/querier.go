@@ -9,6 +9,7 @@ import (
 )
 
 type Querier interface {
+	AddBazelInvocationNumFetches(ctx context.Context, arg AddBazelInvocationNumFetchesParams) error
 	//
 	// A function for creating authenticated
 	// users. It returns the ID and a bool
