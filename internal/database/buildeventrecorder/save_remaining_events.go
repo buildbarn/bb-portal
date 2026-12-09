@@ -17,6 +17,10 @@ func (r *buildEventRecorder) saveRemainingBatch(
 	ctx context.Context,
 	batch []BuildEventWithInfo,
 ) (err error) {
+	if len(batch) == 0 {
+		return nil
+	}
+
 	ctx, span := r.tracer.Start(
 		ctx,
 		"BuildEventRecorder.saveIndividualEvents",
