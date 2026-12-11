@@ -11,7 +11,7 @@ export interface SchedulerRegistry {
 // "required": several schedulers exist and none was selected. There is no
 // default, so the user chooses which prefix to show.
 export type SchedulerSelectionProblem =
-  | "none-configured"
+  | "none-available"
   | "required"
   | "unknown";
 
@@ -25,36 +25,45 @@ export class SchedulerSelectionError extends Error {
   }
 }
 
-let registryRequest: Promise<SchedulerRegistry> | undefined;
+let inFlightRegistryRequest: Promise<SchedulerRegistry> | undefined;
 
 export function loadSchedulerRegistry(): Promise<SchedulerRegistry> {
-  registryRequest ??= fetch("/api/v1/schedulers")
-    .then(async (response) => {
-      if (!response.ok) {
-        throw new Error(`Unable to load schedulers: HTTP ${response.status}`);
-      }
-      return (await response.json()) as SchedulerRegistry;
-    })
-    .catch((error) => {
-      registryRequest = undefined;
-      throw error;
-    });
-  return registryRequest;
+  if (!inFlightRegistryRequest) {
+    const request = fetch("/api/v1/schedulers")
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Unable to load schedulers: HTTP ${response.status}`);
+        }
+        return (await response.json()) as SchedulerRegistry;
+      })
+      .finally(() => {
+        if (inFlightRegistryRequest === request) {
+          inFlightRegistryRequest = undefined;
+        }
+      });
+    inFlightRegistryRequest = request;
+  }
+  return inFlightRegistryRequest;
 }
 
 export function resolveScheduler(
   registry: SchedulerRegistry,
   requested?: unknown,
 ): Scheduler {
+  if (registry.schedulers.length === 0) {
+    throw new SchedulerSelectionError(
+      "No schedulers are available to you.",
+      registry,
+      "none-available",
+    );
+  }
   if (requested === undefined) {
     if (registry.schedulers.length === 1) return registry.schedulers[0];
-    throw registry.schedulers.length === 0
-      ? new SchedulerSelectionError(
-          "No schedulers are configured.",
-          registry,
-          "none-configured",
-        )
-      : new SchedulerSelectionError("Select a scheduler", registry, "required");
+    throw new SchedulerSelectionError(
+      "Select a scheduler",
+      registry,
+      "required",
+    );
   }
   if (typeof requested !== "string") {
     throw new SchedulerSelectionError(

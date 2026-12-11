@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  loadSchedulerRegistry,
   resolveScheduler,
   SchedulerSelectionError,
   schedulerLabel,
@@ -62,9 +63,12 @@ describe("scheduler selection", () => {
       expect(() => resolveScheduler(registry, scheduler)).toThrow();
     }
   });
-  it("reports no configured scheduler", () => {
+  it("reports no available scheduler even when an explicit selection is present", () => {
     expect(problem(() => resolveScheduler({ schedulers: [] }))).toBe(
-      "none-configured",
+      "none-available",
+    );
+    expect(problem(() => resolveScheduler({ schedulers: [] }, "ci/aws"))).toBe(
+      "none-available",
     );
   });
   it("labels schedulers by prefix", () => {
@@ -78,5 +82,31 @@ describe("scheduler selection", () => {
       to: "/scheduler",
       search: { scheduler: "ci/gcp" },
     });
+  });
+});
+
+describe("loadSchedulerRegistry", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("refetches on subsequent loads so catalog updates are not stuck across navigations", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ schedulers: [] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ schedulers: [{ instanceNamePrefix: "ci/aws" }] }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadSchedulerRegistry()).resolves.toEqual({ schedulers: [] });
+    await expect(loadSchedulerRegistry()).resolves.toEqual({
+      schedulers: [{ instanceNamePrefix: "ci/aws" }],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

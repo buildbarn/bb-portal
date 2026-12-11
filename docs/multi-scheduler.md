@@ -39,6 +39,16 @@ Portal rewrites instance names in responses back into its own namespace
 before authorizing, so policies are written against the names clients use
 (`ci/aws/mars`), even when the scheduler itself only sees `mars`.
 
+When `schedulers` is configured, `GET /api/v1/schedulers` evaluates
+`readAuthorizer` against each configured instance name prefix and only returns
+the prefixes the caller is allowed to read. Policies must therefore allow the
+configured route prefix itself (not only deeper sub-prefixes) for that
+scheduler to appear in the web UI. If a user only has read access to one
+scheduler, the web UI selects it automatically without showing a selector.
+With the legacy `buildQueueStateClient` form, the sole `""` route is always
+selected and per-queue and per-operation authorization enforces access as
+before.
+
 If one scheduler is listed under several prefixes, each prefix only shows
 the queues and operations within it. Portal never attributes a name outside
 a prefix to that prefix.

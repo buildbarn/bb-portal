@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"sort"
 
+	"github.com/buildbarn/bb-portal/internal/api/common"
 	bb_grpcweb "github.com/buildbarn/bb-portal/pkg/grpcweb"
 	"github.com/buildbarn/bb-portal/pkg/grpcweb/buildqueuestateproxy"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-remote-execution/pkg/proto/buildqueuestate"
+	"github.com/buildbarn/bb-storage/pkg/auth"
 	auth_configuration "github.com/buildbarn/bb-storage/pkg/auth/configuration"
 	"github.com/buildbarn/bb-storage/pkg/digest"
 	bb_grpc "github.com/buildbarn/bb-storage/pkg/grpc"
@@ -71,7 +73,8 @@ func NewSchedulerService(
 
 	bb_grpcweb.AddGrpcWebEndpoint(router, grpcWebServer, "/buildbarn.buildqueuestate.BuildQueueState/")
 	router.HandleFunc("GET /api/v1/checkPermissions/killOperation/{operationName}", buildQueueStateServer.CheckKillOperationAuthorization)
-	return registerCatalog(router, routes)
+	registerCatalog(router, routes, readAuthorizer, configuration.BuildQueueStateClient != nil)
+	return nil
 }
 
 // newRoutes mirrors bb_storage's NewDemultiplexingBuildQueueFromConfiguration,
@@ -132,23 +135,47 @@ type catalog struct {
 	Schedulers []catalogEntry `json:"schedulers"`
 }
 
-// registerCatalog serves the instance name prefixes the web UI may select.
-// Endpoints and authorizers are never exposed.
-func registerCatalog(router *http.ServeMux, routes []buildqueuestateproxy.Route) error {
-	c := catalog{Schedulers: make([]catalogEntry, 0, len(routes))}
-	for _, r := range routes {
-		c.Schedulers = append(c.Schedulers, catalogEntry{InstanceNamePrefix: r.MatchInstanceNamePrefix.String()})
+// registerCatalog serves the instance name prefixes the caller is authorized
+// to read. Endpoints and authorizers are never exposed.
+//
+// When using the legacy build_queue_state_client field, the implicit "" route
+// is always returned so existing single-scheduler deployments whose
+// readAuthorizer only grants narrower sub-prefixes keep working (per-queue and
+// per-operation authorization still enforces access). Every explicitly
+// configured entry in schedulers is authorized against readAuthorizer.
+func registerCatalog(
+	router *http.ServeMux,
+	routes []buildqueuestateproxy.Route,
+	readAuthorizer auth.Authorizer,
+	legacySingleClient bool,
+) {
+	prefixes := make([]digest.InstanceName, len(routes))
+	for i, r := range routes {
+		prefixes[i] = r.MatchInstanceNamePrefix
 	}
-	body, err := json.Marshal(c)
-	if err != nil {
-		return util.StatusWrap(err, "Failed to marshal scheduler catalog")
-	}
-	router.HandleFunc("GET /api/v1/schedulers", func(w http.ResponseWriter, _ *http.Request) {
+	router.HandleFunc("GET /api/v1/schedulers", func(w http.ResponseWriter, r *http.Request) {
+		c := catalog{Schedulers: make([]catalogEntry, 0, len(prefixes))}
+		if legacySingleClient {
+			c.Schedulers = append(c.Schedulers, catalogEntry{InstanceNamePrefix: prefixes[0].String()})
+		} else {
+			ctx := common.ExtractContextFromRequest(r)
+			errs := readAuthorizer.Authorize(ctx, prefixes)
+			for i, prefix := range prefixes {
+				if errs[i] == nil {
+					c.Schedulers = append(c.Schedulers, catalogEntry{InstanceNamePrefix: prefix.String()})
+				}
+			}
+		}
+		body, err := json.Marshal(c)
+		if err != nil {
+			log.Printf("Failed to marshal scheduler catalog: %v", err)
+			http.Error(w, "Failed to marshal scheduler catalog", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		if _, err := w.Write(body); err != nil {
 			log.Printf("Failed to write scheduler catalog: %v", err)
 		}
 	})
-	return nil
 }

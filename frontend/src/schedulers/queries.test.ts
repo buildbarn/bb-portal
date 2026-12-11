@@ -163,4 +163,24 @@ describe("scheduler request isolation", () => {
     });
     cache.clear();
   });
+
+  it("throws a status error when kill permission check returns non-OK", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => {
+          throw new SyntaxError("Unexpected token <");
+        },
+      }),
+    );
+    const cache = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    await expect(
+      cache.fetchQuery(killPermissionOptions("ci/aws", "op-1")),
+    ).rejects.toThrow("Unable to check kill permission: HTTP 503");
+    cache.clear();
+  });
 });

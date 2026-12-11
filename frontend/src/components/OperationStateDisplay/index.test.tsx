@@ -19,6 +19,8 @@ import {
 import { ProtobufTypeUrls } from "@/types/protobufTypeUrls";
 import OperationStateDisplay from "./index";
 
+vi.mock("@/utils/env", () => ({ env: {} }));
+
 afterEach(() => vi.unstubAllGlobals());
 
 async function renderInvocationLink(selectedScheduler?: string) {

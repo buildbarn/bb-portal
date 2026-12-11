@@ -113,6 +113,11 @@ export const killPermissionOptions = (
           headers: { [SCHEDULER_SELECTION_HEADER]: instanceNamePrefix },
         },
       );
+      if (!response.ok) {
+        throw new Error(
+          `Unable to check kill permission: HTTP ${response.status}`,
+        );
+      }
       return (await response.json()).allowed;
     },
   });

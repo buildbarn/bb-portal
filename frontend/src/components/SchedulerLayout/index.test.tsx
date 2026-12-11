@@ -106,17 +106,30 @@ describe("scheduler selector and errors", () => {
       "unknown",
     );
     const html = renderToStaticMarkup(<SchedulerError error={error} />);
-    expect(html).toContain("The selected scheduler is not configured.");
+    expect(html).toContain(
+      "The selected scheduler is not available. Choose a scheduler below.",
+    );
     expect(html).toContain('aria-label="Scheduler"');
   });
-  it("reports when no scheduler is configured", () => {
+  it("does not render an empty selector for unknown selections when no schedulers are available", () => {
     const error = new SchedulerSelectionError(
-      "No schedulers are configured.",
+      "Unknown scheduler: secret",
       { schedulers: [] },
-      "none-configured",
+      "unknown",
     );
     const html = renderToStaticMarkup(<SchedulerError error={error} />);
-    expect(html).toContain("No schedulers are configured.");
+    expect(html).toContain("The selected scheduler is not available.");
+    expect(html).not.toContain("Choose a scheduler below.");
+    expect(html).not.toContain('aria-label="Scheduler"');
+  });
+  it("reports when no scheduler is available", () => {
+    const error = new SchedulerSelectionError(
+      "No schedulers are available to you.",
+      { schedulers: [] },
+      "none-available",
+    );
+    const html = renderToStaticMarkup(<SchedulerError error={error} />);
+    expect(html).toContain("No schedulers are available to you.");
     expect(html).not.toContain('aria-label="Scheduler"');
   });
   it("does not offer a selector for generic single-scheduler errors", () => {

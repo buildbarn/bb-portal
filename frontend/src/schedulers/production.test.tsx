@@ -383,7 +383,7 @@ describe("production scheduler routing and cancellation UI", () => {
     try {
       await waitFor(() =>
         expect(view.container.textContent).toContain(
-          "The selected scheduler is not configured",
+          "The selected scheduler is not available",
         ),
       );
       expect(view.router.state.location.search.scheduler).toEqual(["a", "b"]);
@@ -431,7 +431,7 @@ describe("production scheduler routing and cancellation UI", () => {
     try {
       await waitFor(() =>
         expect(view.container.textContent).toContain(
-          "The selected scheduler is not configured",
+          "The selected scheduler is not available",
         ),
       );
       expect(clients.a.listOperations).not.toHaveBeenCalled();

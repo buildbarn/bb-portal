@@ -96,7 +96,7 @@ const OperationDetails: React.FC<Props> = ({ operationID }) => {
       {!data?.operation?.completed && (
         <Button
           danger
-          disabled={allowedToKillOperation === false}
+          disabled={allowedToKillOperation !== true}
           onClick={() => killOperationMutation.mutate()}
         >
           Kill operation

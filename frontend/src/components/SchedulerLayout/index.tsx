@@ -73,7 +73,9 @@ export function SchedulerError({ error }: { error: Error }) {
   const isUnknownSelection =
     error instanceof SchedulerSelectionError && error.problem === "unknown";
   const selector =
-    registry && (registry.schedulers.length > 1 || isUnknownSelection) ? (
+    registry &&
+    registry.schedulers.length > 0 &&
+    (registry.schedulers.length > 1 || isUnknownSelection) ? (
       <Selector
         registry={registry}
         preserveCurrentLocation={
@@ -92,7 +94,7 @@ export function SchedulerError({ error }: { error: Error }) {
           type="info"
           showIcon
           title="Choose a scheduler"
-          description="Several schedulers are configured. Choose the instance name prefix to show."
+          description="Several schedulers are available to you. Choose the instance name prefix to show."
         />
         {selector}
       </Space>
@@ -106,9 +108,11 @@ export function SchedulerError({ error }: { error: Error }) {
         title="Unable to open scheduler"
         description={
           error instanceof SchedulerSelectionError
-            ? error.problem === "none-configured"
-              ? "No schedulers are configured."
-              : "The selected scheduler is not configured. Choose a scheduler below."
+            ? error.problem === "none-available"
+              ? "No schedulers are available to you."
+              : selector
+                ? "The selected scheduler is not available. Choose a scheduler below."
+                : "The selected scheduler is not available."
             : selector
               ? "Unable to load this scheduler. Please try again or choose another scheduler."
               : "Unable to load this scheduler. Please try again."

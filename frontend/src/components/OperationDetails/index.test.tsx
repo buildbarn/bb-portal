@@ -22,6 +22,7 @@ import OperationDetails from "./index";
 
 const { useQuery } = vi.hoisted(() => ({ useQuery: vi.fn() }));
 
+vi.mock("@/utils/env", () => ({ env: {} }));
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
@@ -119,6 +120,69 @@ describe("operation details invocation links", () => {
       expect(parsePortalSearch(location.search).filter).toMatchObject({
         toolInvocationId: "00000000-0000-4000-8000-000000000000",
       });
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("disables the Kill operation button when permission check fails or is pending", async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    vi.stubGlobal("scrollTo", vi.fn());
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((media: string) => ({
+        matches: false,
+        media,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    const operation = OperationState.fromPartial({ name: "op-1" });
+    useQuery
+      .mockReturnValueOnce({
+        data: { operation },
+        isLoading: false,
+        isError: false,
+      })
+      .mockReturnValueOnce({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+      });
+    vi.mocked(useSchedulerContext).mockReturnValue({
+      schedulerRegistry: { schedulers: [{ instanceNamePrefix: "ci/aws" }] },
+    });
+
+    const rootRoute = createRootRoute({
+      validateSearch: schedulerSearch,
+      component: Outlet,
+    });
+    const source = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "source",
+      component: () => <OperationDetails operationID="op-1" />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([source]),
+      history: createMemoryHistory({ initialEntries: ["/source"] }),
+      parseSearch: parsePortalSearch,
+      stringifySearch: stringifyPortalSearch,
+    });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(<RouterProvider router={router} />);
+        await router.load();
+      });
+      const killButton = Array.from(container.querySelectorAll("button")).find(
+        (button) => button.textContent === "Kill operation",
+      );
+      expect(killButton).toBeDefined();
+      expect(killButton?.disabled).toBe(true);
     } finally {
       await act(async () => root.unmount());
     }

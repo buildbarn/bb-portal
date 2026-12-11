@@ -536,3 +536,87 @@ func TestUnreachableSchedulerDoesNotBlockHealthyScheduler(t *testing.T) {
 		t.Fatalf("unreachable scheduler affected healthy response: %v", &response)
 	}
 }
+
+func fetchCatalogPrefixes(t *testing.T, url string, headers http.Header) []string {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, url+"/api/v1/schedulers", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if headers != nil {
+		req.Header = headers.Clone()
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("catalog status: %d", resp.StatusCode)
+	}
+	var catalog struct {
+		Schedulers []struct {
+			InstanceNamePrefix string `json:"instanceNamePrefix"`
+		} `json:"schedulers"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&catalog); err != nil {
+		t.Fatal(err)
+	}
+	prefixes := make([]string, len(catalog.Schedulers))
+	for i, entry := range catalog.Schedulers {
+		prefixes[i] = entry.InstanceNamePrefix
+	}
+	return prefixes
+}
+
+func TestCatalogFilteredByReadAuthorizer(t *testing.T) {
+	_, awsAddress := startScheduler(t, "aws", "mars")
+	_, gcpAddress := startScheduler(t, "gcp", "ci/gcp/venus")
+	policy := jmespath("authenticationMetadata.public.principal == 'alice' || (authenticationMetadata.public.principal == 'bob' && instanceName == 'ci/gcp')")
+	mux := http.NewServeMux()
+	if err := schedulerservice.NewSchedulerService(&bb_portal.SchedulerService{
+		Schedulers: map[string]*builder.SchedulerConfiguration{
+			"ci/aws": schedulerAt(awsAddress, ""),
+			"ci/gcp": schedulerAt(gcpAddress, "ci/gcp"),
+		},
+		ReadAuthorizer:           policy,
+		KillOperationsAuthorizer: allow(),
+		ListOperationsPageSize:   2,
+	}, nil, nil, clientFactory{t}, mux); err != nil {
+		t.Fatal(err)
+	}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		metadata, err := auth.NewAuthenticationMetadataFromRaw(map[string]interface{}{
+			"public": map[string]interface{}{"principal": r.Header.Get("X-Test-Principal")},
+		})
+		if err != nil {
+			t.Error(err)
+			http.Error(w, "auth fixture", 500)
+			return
+		}
+		mux.ServeHTTP(w, r.WithContext(auth.NewContextWithAuthenticationMetadata(r.Context(), metadata)))
+	})
+	p := httptest.NewServer(common.ForwardHeadersAsGrpcMetadata(handler))
+	defer p.Close()
+
+	for _, tc := range []struct {
+		principal string
+		want      []string
+	}{
+		{"alice", []string{"ci/aws", "ci/gcp"}},
+		{"bob", []string{"ci/gcp"}},
+		{"charlie", []string{}},
+	} {
+		t.Run(tc.principal, func(t *testing.T) {
+			got := fetchCatalogPrefixes(t, p.URL, http.Header{"X-Test-Principal": []string{tc.principal}})
+			if len(got) != len(tc.want) {
+				t.Fatalf("catalog for %s: got %v, want %v", tc.principal, got, tc.want)
+			}
+			for i := range tc.want {
+				if got[i] != tc.want[i] {
+					t.Fatalf("catalog[%d] for %s: got %q, want %q", i, tc.principal, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+}
