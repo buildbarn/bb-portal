@@ -179,7 +179,7 @@ export interface Command {
    * Directories leading up to the output files are created by the worker prior
    * to execution, even if they are not explicitly part of the input root.
    *
-   * DEPRECATED since v2.1: Use `output_paths` instead.
+   * DEPRECATED since v2.1, UNSUPPORTED since v2.13: Use `output_paths` instead.
    *
    * @deprecated
    */
@@ -213,7 +213,7 @@ export interface Command {
    * directories themselves) are created by the worker prior to execution, even
    * if they are not explicitly part of the input root.
    *
-   * DEPRECATED since 2.1: Use `output_paths` instead.
+   * DEPRECATED since 2.1, UNSUPPORTED since v2.13: Use `output_paths` instead.
    *
    * @deprecated
    */
@@ -255,8 +255,8 @@ export interface Command {
    * the client SHOULD ensure that running the action on any such worker will
    * have the same result.  A detailed lexicon for this can be found in the
    * accompanying platform.md.
-   * DEPRECATED as of v2.2: platform properties are now specified directly in
-   * the action. See documentation note in the
+   * DEPRECATED as of v2.2, UNSUPPORTED since v2.13: platform properties are now
+   * specified directly in the action. See documentation note in the
    * [Action][build.bazel.remote.execution.v2.Action] for migration.
    *
    * @deprecated
@@ -500,7 +500,7 @@ export interface Directory {
 
 /**
  * A single property for [FileNodes][build.bazel.remote.execution.v2.FileNode],
- * [DirectoryNodes][build.bazel.remote.execution.v2.DirectoryNode], and
+ * [Directories][build.bazel.remote.execution.v2.Directory], and
  * [SymlinkNodes][build.bazel.remote.execution.v2.SymlinkNode]. The server is
  * responsible for specifying the property `name`s that it accepts. If
  * permitted by the server, the same `name` may occur multiple times.
@@ -514,7 +514,7 @@ export interface NodeProperty {
 
 /**
  * Node properties for [FileNodes][build.bazel.remote.execution.v2.FileNode],
- * [DirectoryNodes][build.bazel.remote.execution.v2.DirectoryNode], and
+ * [Directories][build.bazel.remote.execution.v2.Directory], and
  * [SymlinkNodes][build.bazel.remote.execution.v2.SymlinkNode]. The server is
  * responsible for specifying the properties that it accepts.
  */
@@ -735,8 +735,9 @@ export interface ActionResult {
    * will be omitted from the list. The server is free to arrange the output
    * list as desired; clients MUST NOT assume that the output list is sorted.
    *
-   * DEPRECATED as of v2.1. Servers that wish to be compatible with v2.0 API
-   * should still populate this field in addition to `output_symlinks`.
+   * DEPRECATED as of v2.1, UNSUPPORTED since v2.13. Servers that wish to be
+   * compatible with v2.0 API should still populate this field in addition to
+   * `output_symlinks`.
    *
    * @deprecated
    */
@@ -840,8 +841,9 @@ export interface ActionResult {
    * will be omitted from the list. The server is free to arrange the output
    * list as desired; clients MUST NOT assume that the output list is sorted.
    *
-   * DEPRECATED as of v2.1. Servers that wish to be compatible with v2.0 API
-   * should still populate this field in addition to `output_symlinks`.
+   * DEPRECATED as of v2.1, UNSUPPORTED since v2.13. Servers that wish to be
+   * compatible with v2.0 API should still populate this field in addition to
+   * `output_symlinks`.
    *
    * @deprecated
    */
@@ -1122,7 +1124,8 @@ export interface ExecuteRequest {
   /**
    * The digest function that was used to compute the action digest.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the action digest hash and the digest functions announced
@@ -1327,7 +1330,8 @@ export interface ExecuteOperationMetadata {
   /**
    * The digest function that was used to compute the action digest.
    *
-   * If the digest function used is one of BLAKE3, MD5, MURMUR3, SHA1,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of BLAKE3, MD5, MURMUR3, SHA1,
    * SHA256, SHA256TREE, SHA384, SHA512, or VSO, the server MAY leave
    * this field unset. In that case the client SHOULD infer the digest
    * function using the length of the action digest hash and the digest
@@ -1388,7 +1392,8 @@ export interface GetActionResultRequest {
   /**
    * The digest function that was used to compute the action digest.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the action digest hash and the digest functions announced
@@ -1435,7 +1440,8 @@ export interface UpdateActionResultRequest {
   /**
    * The digest function that was used to compute the action digest.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the action digest hash and the digest functions announced
@@ -1465,7 +1471,8 @@ export interface FindMissingBlobsRequest {
   /**
    * The digest function of the blobs whose existence is checked.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the blob digest hashes and the digest functions announced
@@ -1502,7 +1509,8 @@ export interface BatchUpdateBlobsRequest {
    * The digest function that was used to compute the digests of the
    * blobs being uploaded.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the blob digest hashes and the digest functions announced
@@ -1576,7 +1584,8 @@ export interface BatchReadBlobsRequest {
   /**
    * The digest function of the blobs being requested.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the blob digest hashes and the digest functions announced
@@ -1651,7 +1660,8 @@ export interface GetTreeRequest {
    * The digest function that was used to compute the digest of the root
    * directory.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the root digest hash and the digest functions announced
@@ -1696,7 +1706,8 @@ export interface SplitBlobRequest {
   /**
    * The digest function of the blob to be split.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256,
    * SHA384, SHA512, or VSO, the client MAY leave this field unset. In
    * that case the server SHOULD infer the digest function using the
    * length of the blob digest hashes and the digest functions announced
@@ -1797,7 +1808,8 @@ export interface SpliceBlobRequest {
    * The digest function of all chunks to be concatenated and of the blob to be
    * spliced. The server MUST use the same digest function for both cases.
    *
-   * If the digest function used is one of MD5, MURMUR3, SHA1, SHA256, SHA384,
+   * MUST be set to a value other than UNKNOWN since v2.13. Until v2.12,
+   * if the digest function used is one of MD5, MURMUR3, SHA1, SHA256, SHA384,
    * SHA512, or VSO, the client MAY leave this field unset. In that case the
    * server SHOULD infer the digest function using the length of the blob digest
    * hashes and the digest functions announced in the server's capabilities.
@@ -10967,7 +10979,7 @@ export const ContentAddressableStorageDefinition = {
      * [GetChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.GetChunkMapping].
      * See that RPC for details.
      *
-     * New in v2.12 and removed in v2.13.
+     * New in v2.12 and UNSUPPORTED since v2.13.
      */
     splitBlob: {
       name: "SplitBlob",
@@ -11253,7 +11265,7 @@ export const ContentAddressableStorageDefinition = {
      * [RegisterChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.RegisterChunkMapping].
      * See that RPC for details.
      *
-     * New in v2.12 and removed in v2.13.
+     * New in v2.12 and UNSUPPORTED since v2.13.
      */
     spliceBlob: {
       name: "SpliceBlob",
@@ -11584,7 +11596,7 @@ export interface ContentAddressableStorageServiceImplementation<CallContextExt =
    * [GetChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.GetChunkMapping].
    * See that RPC for details.
    *
-   * New in v2.12 and removed in v2.13.
+   * New in v2.12 and UNSUPPORTED since v2.13.
    */
   splitBlob(request: SplitBlobRequest, context: CallContext & CallContextExt): Promise<DeepPartial<SplitBlobResponse>>;
   /**
@@ -11669,7 +11681,7 @@ export interface ContentAddressableStorageServiceImplementation<CallContextExt =
    * [RegisterChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.RegisterChunkMapping].
    * See that RPC for details.
    *
-   * New in v2.12 and removed in v2.13.
+   * New in v2.12 and UNSUPPORTED since v2.13.
    */
   spliceBlob(
     request: SpliceBlobRequest,
@@ -11874,7 +11886,7 @@ export interface ContentAddressableStorageClient<CallOptionsExt = {}> {
    * [GetChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.GetChunkMapping].
    * See that RPC for details.
    *
-   * New in v2.12 and removed in v2.13.
+   * New in v2.12 and UNSUPPORTED since v2.13.
    */
   splitBlob(request: DeepPartial<SplitBlobRequest>, options?: CallOptions & CallOptionsExt): Promise<SplitBlobResponse>;
   /**
@@ -11959,7 +11971,7 @@ export interface ContentAddressableStorageClient<CallOptionsExt = {}> {
    * [RegisterChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.RegisterChunkMapping].
    * See that RPC for details.
    *
-   * New in v2.12 and removed in v2.13.
+   * New in v2.12 and UNSUPPORTED since v2.13.
    */
   spliceBlob(
     request: DeepPartial<SpliceBlobRequest>,

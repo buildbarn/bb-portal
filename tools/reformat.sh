@@ -68,7 +68,10 @@ $sqlc generate
 
 # Gazelle
 find . -name '*.pb.go' -not -path './pkg/proto/bazelbuild/*' -delete
-rm -f $(find . -name '*.proto' -not -path './pkg/proto/bazelbuild/*' -not -path './third_party/*' | sed -e 's/[^/]*$/BUILD.bazel/')
+for f in $(find . -name '*.proto' -not -path './pkg/proto/bazelbuild/*' -not -path './third_party/*'  -not -path './frontend/*' | sed -e 's/[^/]*$/BUILD.bazel/'); do
+  grep '# gazelle:' "$f" > "$f.tmp" || true
+  mv "$f.tmp" "$f"
+done
 $gazelle
 
 # bzlmod
@@ -88,9 +91,15 @@ find bazel-bin/ -path "*${go_module_name}*" -name '*.pb.go' | while read f; do
   cat $f > $(echo $f | sed -e 's|^bazel-bin/||' -e 's|/[^/]*_go_proto_/.*/|/|')
 done
 
-# Files embedded into Go binaries
+# Files embedded into Go binaries. Only build patterns that correspond
+# to generated files. Patterns may also refer to files or directories
+# that are checked in, for which no target exists.
 if git grep -q '^[[:space:]]*//go:embed ' -- . ':!pkg/frontend'; then
-  bazel build $(git grep '^[[:space:]]*//go:embed ' -- . ':!pkg/frontend' | sed -e 's|\(.*\)/.*//go:embed |//\1:|; s|"||g; s| .*||' | sort -u)
+  embed_patterns="set($(git grep '^[[:space:]]*//go:embed ' -- . ':!pkg/frontend' | sed -e 's|\(.*\)/.*//go:embed |//\1:|; s|"||g; s| .*||' | sort -u | tr '\n' ' '))"
+  embed_targets=$(bazel query --keep_going --output=label "$embed_patterns except kind('source file', $embed_patterns)" 2>/dev/null || true)
+  if [ -n "$embed_targets" ]; then
+    bazel build $embed_targets
+  fi
   git grep '^[[:space:]]*//go:embed ' -- . ':!pkg/frontend' | sed -e 's|\(.*\)/.*//go:embed |\1/|' | while read o; do
     if [ -e "bazel-bin/$o" ]; then
       rm -rf "$o"

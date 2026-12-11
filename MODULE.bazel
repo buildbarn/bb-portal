@@ -13,42 +13,39 @@ use_repo(local_repositories, "bazel_protos")
 
 bazel_dep(name = "ape", version = "1.1.0")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
-bazel_dep(name = "aspect_rules_js", version = "3.5.1")
+bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "bazel_lib", version = "3.7.2")
 bazel_dep(name = "bazel_remote_apis")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
-bazel_dep(name = "cel-spec", version = "0.25.3")
 bazel_dep(name = "com_github_buildbarn_bb_remote_execution")
 bazel_dep(name = "com_github_buildbarn_bb_storage")
 bazel_dep(name = "com_github_buildbarn_go_xdr")
-bazel_dep(name = "gazelle", version = "0.51.3")
-bazel_dep(name = "googleapis", version = "0.0.0-20260525-ef19b7b7")
+bazel_dep(name = "gazelle", version = "0.54.0")
+bazel_dep(name = "googleapis", version = "0.0.0-20261103-57aa4dbc")
 bazel_dep(name = "llvm", version = "0.8.24")
 bazel_dep(name = "opentelemetry-proto", version = "1.8.0")
 bazel_dep(name = "platforms", version = "1.1.0")
-bazel_dep(name = "protobuf", version = "35.1")
+bazel_dep(name = "protobuf", version = "36.2")
 bazel_dep(name = "rules_go", version = "0.65.0")
 bazel_dep(name = "rules_jsonnet", version = "0.7.2")
-bazel_dep(name = "rules_nodejs", version = "6.7.6")
-bazel_dep(name = "rules_shell", version = "0.8.0")
+bazel_dep(name = "rules_nodejs", version = "6.7.7")
+bazel_dep(name = "rules_shell", version = "0.10.0")
 
 git_override(
     module_name = "bazel_remote_apis",
-    commit = "76ddd98e1f92c0e2e71d0d3aa6906eca31754c03",
-    # https://github.com/bazelbuild/remote-apis/pull/378
-    patches = ["//:patches/bazel_remote_apis/upstream-pr-378.diff"],
+    commit = "e0c0554bfc8a37abf336c3e78070684367738e1d",
     remote = "https://github.com/bazelbuild/remote-apis.git",
 )
 
 git_override(
     module_name = "com_github_buildbarn_bb_remote_execution",
-    commit = "49629d9dd499847bc84aa726ed82e2d7422e1de5",
+    commit = "ce0f233e88229952914ac478e71ba6c1598b422d",
     remote = "https://github.com/buildbarn/bb-remote-execution.git",
 )
 
 git_override(
     module_name = "com_github_buildbarn_bb_storage",
-    commit = "8d2acac49b3b17bad8dade297ef98847685d3699",
+    commit = "1aebd64e9cf678f49036cc2a923faa211d7bb7ac",
     remote = "https://github.com/buildbarn/bb-storage.git",
 )
 
@@ -124,7 +121,6 @@ use_repo(
     "com_github_bazelbuild_bazel_src_main_java_com_google_devtools_build_lib_packages_metrics",
     "com_github_bazelbuild_bazel_src_main_protobuf",
     "com_github_bazelbuild_buildtools",
-    "com_github_bazelbuild_remote_apis",
     "com_github_fergusstrange_embedded_postgres",
     "com_github_google_uuid",
     "com_github_hashicorp_go_multierror",

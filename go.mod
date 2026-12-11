@@ -5,6 +5,9 @@ go 1.27.4
 // rules_go doesn't support gomock's package mode.
 replace go.uber.org/mock => go.uber.org/mock v0.4.0
 
+// v0.26.0 is not in BCR yet.
+replace cel.dev/expr => cel.dev/expr v0.25.3
+
 replace (
 	github.com/bazelbuild/bazel/src/main/java/com/google/devtools/build/lib/buildeventstream/proto => ./pkg/proto/bazelbuild/bazel/bes
 	github.com/bazelbuild/bazel/src/main/java/com/google/devtools/build/lib/packages/metrics => ./pkg/proto/bazelbuild/bazel/metrics
@@ -24,7 +27,7 @@ require (
 	github.com/bazelbuild/bazel/src/main/java/com/google/devtools/build/lib/packages/metrics v0.0.0
 	github.com/bazelbuild/bazel/src/main/protobuf v0.0.0
 	github.com/bazelbuild/buildtools v0.0.0-20260904073137-eaa4d125b423
-	github.com/bazelbuild/remote-apis v0.0.0-20261207155247-78a9395b6530
+	github.com/bazelbuild/remote-apis v0.0.0-20261110225606-e0c0554bfc8a
 	github.com/bazelbuild/rules_go v0.65.0
 	github.com/buildbarn/bb-remote-execution v0.0.0-20261210165730-ce0f233e8822
 	github.com/buildbarn/bb-storage v0.0.0-20261211083957-1aebd64e9cf6
