@@ -17,6 +17,7 @@ go_library(
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_jackc_pgx_v5//pgtype",
         "@io_entgo_ent//dialect",
         "@io_entgo_ent//dialect/sql",
     ],
