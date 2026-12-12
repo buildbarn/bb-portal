@@ -678,27 +678,22 @@ type AuthenticatedUser implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for BazelInvocations returned from the connection.
     """
     orderBy: BazelInvocationOrder
-
     """
     Filtering options for BazelInvocations returned from the connection.
     """
@@ -808,27 +803,22 @@ type BazelInvocation implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for InvocationTags returned from the connection.
     """
     orderBy: InvocationTagOrder
-
     """
     Filtering options for InvocationTags returned from the connection.
     """
@@ -844,22 +834,18 @@ type BazelInvocation implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Filtering options for InvocationTargets returned from the connection.
     """
@@ -1142,27 +1128,22 @@ type Build implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for BazelInvocations returned from the connection.
     """
     orderBy: BazelInvocationOrder
-
     """
     Filtering options for BazelInvocations returned from the connection.
     """
@@ -1173,27 +1154,22 @@ type Build implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for BuildTags returned from the connection.
     """
     orderBy: BuildTagOrder
-
     """
     Filtering options for BuildTags returned from the connection.
     """
@@ -3318,27 +3294,22 @@ type Query {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for BazelInvocations returned from the connection.
     """
     orderBy: BazelInvocationOrder
-
     """
     Filtering options for BazelInvocations returned from the connection.
     """
@@ -3349,27 +3320,22 @@ type Query {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for Builds returned from the connection.
     """
     orderBy: BuildOrder
-
     """
     Filtering options for Builds returned from the connection.
     """
@@ -3380,22 +3346,18 @@ type Query {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Filtering options for Targets returned from the connection.
     """
@@ -3406,27 +3368,22 @@ type Query {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Ordering options for TestSummaries returned from the connection.
     """
     orderBy: TestSummaryOrder
-
     """
     Filtering options for TestSummaries returned from the connection.
     """
@@ -3809,22 +3766,18 @@ type Target implements Node {
     Returns the elements in the list that come after the specified cursor.
     """
     after: Cursor
-
     """
     Returns the first _n_ elements from the list.
     """
     first: Int
-
     """
     Returns the elements in the list that come before the specified cursor.
     """
     before: Cursor
-
     """
     Returns the last _n_ elements from the list.
     """
     last: Int
-
     """
     Filtering options for InvocationTargets returned from the connection.
     """

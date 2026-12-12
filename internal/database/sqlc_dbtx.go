@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // SqlcDBTX adapts database/sql handles to the pgx-flavored DBTX
@@ -99,6 +100,10 @@ func (*sqlcRows) RawValues() [][]byte {
 
 func (*sqlcRows) Conn() *pgx.Conn {
 	return nil
+}
+
+func (*sqlcRows) TypeMap() *pgtype.Map {
+	return pgtype.NewMap()
 }
 
 type sqlcRow struct {
