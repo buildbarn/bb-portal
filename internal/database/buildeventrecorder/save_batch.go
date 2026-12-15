@@ -28,6 +28,11 @@ func (r *buildEventRecorder) saveBatch(ctx context.Context, batch []BuildEventWi
 		return util.StatusWrap(err, "Failed to save batch progress events")
 	}
 
+	batch, rest = filterFetchBatch(rest)
+	if err = r.saveFetchBatch(ctx, batch); err != nil {
+		return util.StatusWrap(err, "Failed to save batch fetch events")
+	}
+
 	batch, rest = filterConfigurationBatch(rest)
 	if err = r.saveConfigurationBatch(ctx, batch); err != nil {
 		return util.StatusWrap(err, "Failed to save batch configuration events")
@@ -128,6 +133,18 @@ func filterProgress(batch []BuildEventWithInfo) (filtered, rest []BuildEventWith
 	for _, x := range batch {
 		switch x.Event.GetId().GetId().(type) {
 		case *bes.BuildEventId_Progress:
+			filtered = append(filtered, x)
+		default:
+			rest = append(rest, x)
+		}
+	}
+	return filtered, rest
+}
+
+func filterFetchBatch(batch []BuildEventWithInfo) (filtered, rest []BuildEventWithInfo) {
+	for _, x := range batch {
+		switch x.Event.GetId().GetId().(type) {
+		case *bes.BuildEventId_Fetch:
 			filtered = append(filtered, x)
 		default:
 			rest = append(rest, x)

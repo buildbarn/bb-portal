@@ -154,6 +154,51 @@ func TestSaveBatchRetriesTransientFailureWithConfiguredTimeout(t *testing.T) {
 	require.EqualValues(t, 1, db.Ent().BazelInvocation.Query().OnlyX(ctx).NumFetches)
 }
 
+// TestSaveFetchBatch checks that a batch of fetch events increments the
+// fetch counter of the invocation by the size of the batch and that
+// repeated events are still deduplicated by their sequence number.
+func TestSaveFetchBatch(t *testing.T) {
+	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
+	db := testutils.SetupTestDB(t, dbProvider)
+
+	ctrl := gomock.NewController(t)
+	connectionMetadataLogger := mock.NewMockConnectionMetadataLogger(ctrl)
+	connectionMetadataLogger.EXPECT().Register(gomock.Any(), gomock.Any())
+	recorder, err := buildeventrecorder.NewBuildEventRecorder(
+		ctx, db, auth.NewStaticAuthorizer(func(digest.InstanceName) bool { return true }),
+		&bb_portal.BuildEventStreamService_SaveDataLevel{
+			Level: &bb_portal.BuildEventStreamService_SaveDataLevel_Basic{Basic: &emptypb.Empty{}},
+		},
+		noop.NewTracerProvider(), "test", uuid.NewString(),
+		&buildeventrecorder.DataExtractors{}, "", time.Second, connectionMetadataLogger,
+	)
+	require.NoError(t, err)
+
+	fetchEvent := func(sequenceNumber uint32) buildeventrecorder.BuildEventWithInfo {
+		return buildeventrecorder.BuildEventWithInfo{
+			SequenceNumber: sequenceNumber,
+			Event: &bes.BuildEvent{
+				Id: &bes.BuildEventId{Id: &bes.BuildEventId_Fetch{
+					Fetch: &bes.BuildEventId_FetchId{Url: "https://example.com/repo.git"},
+				}},
+				Payload: &bes.BuildEvent_Fetch{Fetch: &bes.Fetch{}},
+			},
+		}
+	}
+
+	batch := []buildeventrecorder.BuildEventWithInfo{
+		fetchEvent(1),
+		fetchEvent(2),
+		fetchEvent(3),
+	}
+	require.NoError(t, recorder.SaveBatch(ctx, batch))
+	require.EqualValues(t, 3, db.Ent().BazelInvocation.Query().OnlyX(ctx).NumFetches)
+
+	// Saving the same batch again must not change the counter.
+	require.NoError(t, recorder.SaveBatch(ctx, batch))
+	require.EqualValues(t, 3, db.Ent().BazelInvocation.Query().OnlyX(ctx).NumFetches)
+}
+
 // TestSaveActionExecuted checks that a failed action is persisted with the
 // fields of the ActionExecuted event.
 func TestSaveActionExecuted(t *testing.T) {
