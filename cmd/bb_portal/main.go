@@ -22,10 +22,10 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/common"
 	"github.com/buildbarn/bb-portal/internal/database/dbcleanupservice"
+	"github.com/buildbarn/bb-portal/internal/metricsservice"
 	"github.com/buildbarn/bb-portal/pkg/frontend"
 	"github.com/buildbarn/bb-portal/pkg/grpcweb/blobstoreservice"
 	"github.com/buildbarn/bb-portal/pkg/grpcweb/schedulerservice"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-storage/pkg/auth"
 	auth_configuration "github.com/buildbarn/bb-storage/pkg/auth/configuration"
@@ -39,6 +39,7 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/program"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	bb_zstd "github.com/buildbarn/bb-storage/pkg/zstd"
+	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
@@ -91,8 +92,6 @@ func initializeDatabase(
 	default:
 		return nil, nil, status.Error(codes.Internal, "Schema management mode is not recognized. This is probably a bug.")
 	}
-
-	prometheusmetrics.SyncMetrics(dbClient.Ent())
 
 	// Configure the database cleanup service.
 	var dbCleanupService *dbcleanupservice.DbCleanupService
@@ -168,6 +167,15 @@ func main() {
 				log.Print("Applied the desired schema, exiting as schema management is set to apply_and_exit")
 				return nil
 			}
+		}
+
+		// Setup the metrics service.
+		if dbClient != nil {
+			metricsService, err := metricsservice.NewMetricsService(dbClient)
+			if err != nil {
+				return util.StatusWrap(err, "Failed to create MetricsService")
+			}
+			prometheus.MustRegister(metricsService)
 		}
 
 		// Setup blobaccess to CAS, AC, ISCC and FSAC.

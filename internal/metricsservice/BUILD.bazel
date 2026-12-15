@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "metricsservice",
+    srcs = ["metrics_service.go"],
+    importpath = "github.com/buildbarn/bb-portal/internal/metricsservice",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/database",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+        "@com_github_prometheus_client_golang//prometheus",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+    ],
+)
+
+go_test(
+    name = "metricsservice_test",
+    srcs = ["metrics_service_test.go"],
+    deps = [
+        ":metricsservice",
+        "//ent/gen/ent/runtime",
+        "//internal/database/dbauthservice",
+        "//internal/database/embedded",
+        "//test/testutils",
+        "@com_github_buildbarn_bb_storage//pkg/testutil",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_prometheus_client_golang//prometheus",
+        "@com_github_prometheus_client_golang//prometheus/testutil",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+    ],
+)

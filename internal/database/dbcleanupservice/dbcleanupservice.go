@@ -5,22 +5,53 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"sync"
 	"time"
 
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-storage/pkg/clock"
 	"github.com/buildbarn/bb-storage/pkg/program"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	bb_zstd "github.com/buildbarn/bb-storage/pkg/zstd"
+	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	code "google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+const (
+	namespace = "buildbarn"
+	subsystem = "portal"
+)
+
+var (
+	registerMetricsOnce sync.Once
+
+	// cleanupDurations sums up the time spent on the cleanup service.
+	cleanupDurations = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: namespace,
+		Subsystem: subsystem,
+		Name:      "cleanup_service_duration_seconds_total",
+		Help:      "Duration of each cleanup service run in seconds",
+	}, []string{"Service"})
+
+	// cleanupVolumes accumulates the number of removed entries.
+	cleanupVolumes = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: namespace,
+		Subsystem: subsystem,
+		Name:      "cleanup_service_volume_total",
+		Help:      "Number of entries affected by each cleanup service run",
+	}, []string{"Service"})
+)
+
+func registerMetrics() {
+	prometheus.MustRegister(cleanupDurations)
+	prometheus.MustRegister(cleanupVolumes)
+}
 
 // DbCleanupService a service that performs periodic cleanup of the database to
 // remove old data that is no longer needed, and to compact data in a format
@@ -47,6 +78,10 @@ func NewDbCleanupService(
 	tracerProvider trace.TracerProvider,
 	zstdPool bb_zstd.Pool,
 ) (*DbCleanupService, error) {
+	registerMetricsOnce.Do(func() {
+		registerMetrics()
+	})
+
 	if db == nil {
 		return nil, status.Error(code.NotFound, "No Database configured")
 	}
@@ -136,8 +171,8 @@ func (dc *DbCleanupService) executeTask(ctx context.Context, taskName, attribute
 	start := dc.clock.Now()
 
 	volume, err := task(ctx)
-	prometheusmetrics.CleanupDurations.WithLabelValues(taskName).Add(dc.clock.Now().Sub(start).Seconds())
-	prometheusmetrics.CleanupVolumes.WithLabelValues(taskName).Add(float64(volume))
+	cleanupDurations.WithLabelValues(taskName).Add(dc.clock.Now().Sub(start).Seconds())
+	cleanupVolumes.WithLabelValues(taskName).Add(float64(volume))
 	span.SetAttributes(attribute.Int64(attributeKey, volume))
 
 	if err != nil {

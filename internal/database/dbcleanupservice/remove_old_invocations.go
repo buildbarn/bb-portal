@@ -5,7 +5,6 @@ import (
 
 	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
-	prometheusmetrics "github.com/buildbarn/bb-portal/pkg/prometheus_metrics"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -31,6 +30,5 @@ func (dc *DbCleanupService) RemoveOldInvocations(ctx context.Context) (int64, er
 		return 0, util.StatusWrap(err, "Failed to remove old invocations")
 	}
 
-	prometheusmetrics.SyncInvocations(ctx, dc.db.Ent())
 	return deleted, nil
 }
