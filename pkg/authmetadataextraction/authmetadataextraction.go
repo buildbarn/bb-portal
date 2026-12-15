@@ -82,43 +82,49 @@ func AuthenticatedUserSummaryFromContext(ctx context.Context, extractors *AuthMe
 		return nil
 	}
 
-	var err error
 	authenticationMetadataRaw := map[string]any{"authenticationMetadata": auth.AuthenticationMetadataFromContext(ctx).GetRaw()}
 
-	var externalID string
-	if externalID, err = extractExternalID(extractors.ExternalIDJmespathExpression, authenticationMetadataRaw); err != nil {
-		slog.Error("Failed to extract external ID", "err", err)
+	externalID, err := extractExternalID(extractors.ExternalIDJmespathExpression, authenticationMetadataRaw)
+	if err != nil {
+		slog.Warn("Failed to extract external ID from authenticationMetadata", "err", err)
+	}
+	if externalID == nil {
+		// If we don't have a externalID, it makes no sense to continue
 		return nil
 	}
 
-	var displayName *string
-	if displayName, err = extractDisplayName(extractors.DisplayNameJmespathExpression, authenticationMetadataRaw); err != nil {
-		slog.Error("Failed to extract display name", "err", err)
+	displayName, err := extractDisplayName(extractors.DisplayNameJmespathExpression, authenticationMetadataRaw)
+	if err != nil {
+		slog.Warn("Failed to extract user display name from authenticationMetadata", "err", err)
 	}
 
-	var userInfo map[string]any
-	if userInfo, err = extractUserInfo(extractors.UserInfoJmespathExpression, authenticationMetadataRaw); err != nil {
-		slog.Error("Failed to extract user information", "err", err)
+	userInfo, err := extractUserInfo(extractors.UserInfoJmespathExpression, authenticationMetadataRaw)
+	if err != nil {
+		slog.Warn("Failed to extract user information from authenticationMetadata", "err", err)
 	}
 
 	return &AuthenticatedUserSummary{
-		ExternalID:  externalID,
+		ExternalID:  *externalID,
 		DisplayName: displayName,
 		UserInfo:    userInfo,
 	}
 }
 
-func extractExternalID(externalIDExtractor *jmespath.Expression, authenticationMetadataRaw map[string]any) (string, error) {
+func extractExternalID(externalIDExtractor *jmespath.Expression, authenticationMetadataRaw map[string]any) (*string, error) {
 	externalIDRaw, err := externalIDExtractor.Search(authenticationMetadataRaw)
 	if err != nil {
-		return "", err
+		return nil, util.StatusWrap(err, "Failed to extract user externalID")
 	}
 
 	switch t := externalIDRaw.(type) {
-	default:
-		return "", fmt.Errorf("external ID got an unexpected type: expected string, got %T", externalIDRaw)
 	case string:
+		return &t, nil
+	case *string:
 		return t, nil
+	case nil:
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("external ID got an unexpected type: expected string, got %T", externalIDRaw)
 	}
 }
 
@@ -129,13 +135,16 @@ func extractDisplayName(displayNameExtractor *jmespath.Expression, authenticatio
 
 	displayNameRaw, err := displayNameExtractor.Search(authenticationMetadataRaw)
 	if err != nil {
-		slog.Error("Failed to extract display name", "err", err)
-		return nil, err
+		return nil, util.StatusWrap(err, "Failed to extract user displayName")
 	}
 
 	switch t := displayNameRaw.(type) {
 	case string:
 		return &t, nil
+	case *string:
+		return t, nil
+	case nil:
+		return nil, nil
 	default:
 		return nil, fmt.Errorf("display name got an unexpected type: expected string, got %T", displayNameRaw)
 	}
@@ -148,12 +157,16 @@ func extractUserInfo(userInfoExtractor *jmespath.Expression, authenticationMetad
 
 	userInfoRaw, err := userInfoExtractor.Search(authenticationMetadataRaw)
 	if err != nil {
-		return nil, err
+		return nil, util.StatusWrap(err, "Failed to extract userInfo")
 	}
 
 	switch t := userInfoRaw.(type) {
 	case map[string]any:
 		return t, nil
+	case *map[string]any:
+		return *t, nil
+	case nil:
+		return nil, nil
 	default:
 		return nil, fmt.Errorf("user info got an unexpected type: expected map[string]any, got %T", userInfoRaw)
 	}
