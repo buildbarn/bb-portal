@@ -62,7 +62,7 @@ func setupTestBepUploader(t *testing.T, db database.Client, testCase testCase) *
 		BuildKey:      testCase.buildKey,
 	}
 
-	bepUploader, err := bepuploader.NewBepUploader(db, besConfig, authorizer, dataExtractors, nil, nil, noop.NewTracerProvider())
+	bepUploader, err := bepuploader.NewBepUploader(db, besConfig, authorizer, dataExtractors, nil, nil, noop.NewTracerProvider(), buildeventrecorder.NewConnectionMetadataLogger(db))
 	require.NoError(t, err)
 	return bepUploader
 }

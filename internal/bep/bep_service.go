@@ -55,6 +55,9 @@ func NewBuildEventProtocolService(
 		InvocationMetadataExtractor: nil,
 	}
 
+	connectionMetadataLogger := buildeventrecorder.NewConnectionMetadataLogger(dbClient)
+	connectionMetadataLogger.Start(dependenciesGroup)
+
 	authMetadataExtractors, err := authmetadataextraction.AuthMetadataExtractorsFromConfiguration(configuration.AuthMetadataKeyConfiguration, dependenciesGroup)
 	if err != nil {
 		return util.StatusWrap(err, "Failed to create AutheMetadataExtractors")
@@ -82,6 +85,7 @@ func NewBuildEventProtocolService(
 			dependenciesGroup,
 			grpcClientFactory,
 			tracerProvider,
+			connectionMetadataLogger,
 		)
 		if err != nil {
 			return util.StatusWrap(err, "Failed to create BEP file upload handler")
@@ -102,6 +106,7 @@ func NewBuildEventProtocolService(
 			dependenciesGroup,
 			grpcClientFactory,
 			tracerProvider,
+			connectionMetadataLogger,
 		)
 		if err != nil {
 			return util.StatusWrap(err, "Failed to create BuildEventServer")

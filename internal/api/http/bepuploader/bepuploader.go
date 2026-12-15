@@ -45,6 +45,7 @@ func NewBepUploader(
 	dependenciesGroup program.Group,
 	grpcClientFactory bb_grpc.ClientFactory,
 	tracerProvider trace.TracerProvider,
+	connectionMetadataLogger buildeventrecorder.ConnectionMetadataLogger,
 ) (*BepUploader, error) {
 	saveDataLevel := configuration.SaveDataLevel
 	if saveDataLevel == nil || saveDataLevel.Level == nil {
@@ -64,6 +65,7 @@ func NewBepUploader(
 				dataExtractors,
 				configuration.BuildKey,
 				20*time.Second,
+				connectionMetadataLogger,
 			)
 			if err != nil {
 				return nil, err

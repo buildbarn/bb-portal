@@ -13,6 +13,7 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database/buildeventrecorder"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/embedded"
+	"github.com/buildbarn/bb-portal/internal/mock"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-portal/test/testutils"
 	"github.com/buildbarn/bb-storage/pkg/auth"
@@ -20,6 +21,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace/noop"
+	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -118,13 +120,16 @@ func TestSaveBatchRetriesTransientFailureWithConfiguredTimeout(t *testing.T) {
 	ctx, cancel := context.WithTimeout(dbauthservice.NewContextWithDbAuthServiceBypass(context.Background()), 5*time.Second)
 	defer cancel()
 	db := &transactionFailureClient{Client: testutils.SetupTestDB(t, dbProvider)}
+	ctrl := gomock.NewController(t)
+	connectionMetadataLogger := mock.NewMockConnectionMetadataLogger(ctrl)
+	connectionMetadataLogger.EXPECT().Register(gomock.Any(), gomock.Any())
 	recorder, err := buildeventrecorder.NewBuildEventRecorder(
 		ctx, db, auth.NewStaticAuthorizer(func(digest.InstanceName) bool { return true }),
 		&bb_portal.BuildEventStreamService_SaveDataLevel{
 			Level: &bb_portal.BuildEventStreamService_SaveDataLevel_Basic{Basic: &emptypb.Empty{}},
 		},
 		noop.NewTracerProvider(), "test", uuid.NewString(),
-		&buildeventrecorder.DataExtractors{}, "", time.Second,
+		&buildeventrecorder.DataExtractors{}, "", time.Second, connectionMetadataLogger,
 	)
 	require.NoError(t, err)
 
@@ -155,13 +160,16 @@ func TestSaveActionExecuted(t *testing.T) {
 	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
 	db := testutils.SetupTestDB(t, dbProvider)
 
+	ctrl := gomock.NewController(t)
+	connectionMetadataLogger := mock.NewMockConnectionMetadataLogger(ctrl)
+	connectionMetadataLogger.EXPECT().Register(gomock.Any(), gomock.Any())
 	recorder, err := buildeventrecorder.NewBuildEventRecorder(
 		ctx, db, auth.NewStaticAuthorizer(func(digest.InstanceName) bool { return true }),
 		&bb_portal.BuildEventStreamService_SaveDataLevel{
 			Level: &bb_portal.BuildEventStreamService_SaveDataLevel_Basic{Basic: &emptypb.Empty{}},
 		},
 		noop.NewTracerProvider(), "", uuid.NewString(),
-		&buildeventrecorder.DataExtractors{}, "", 10*time.Second,
+		&buildeventrecorder.DataExtractors{}, "", 10*time.Second, connectionMetadataLogger,
 	)
 	require.NoError(t, err)
 
