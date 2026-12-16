@@ -1,17 +1,22 @@
 package common
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
-
-	// Register the pgx driver.
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"net"
+	"strconv"
 
 	dbdialect "entgo.io/ent/dialect"
 
+	"github.com/aws/aws-sdk-go-v2/feature/rds/auth"
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
+	bb_aws "github.com/buildbarn/bb-storage/pkg/cloud/aws"
+	aws_pb "github.com/buildbarn/bb-storage/pkg/proto/configuration/cloud/aws"
 	"github.com/buildbarn/bb-storage/pkg/util"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/google/uuid"
 
@@ -53,15 +58,23 @@ func NewSQLConnectionFromConfiguration(dbConfig *bb_portal.Database, tracerProvi
 			return "", nil, status.Error(codes.InvalidArgument, "Empty connection string for postgres database")
 		}
 		dialect = dbdialect.Postgres
-		db, err = otelsql.Open(
-			"pgx",
-			dbConfig.Postgres.ConnectionString,
+		connConfig, err := pgx.ParseConfig(dbConfig.Postgres.ConnectionString)
+		if err != nil {
+			return "", nil, util.StatusWrap(err, "Failed to parse postgres connection string")
+		}
+		var openOptions []stdlib.OptionOpenDB
+		if iamConfiguration := dbConfig.Postgres.AwsIamAuthentication; iamConfiguration != nil {
+			beforeConnect, err := newAWSIAMAuthenticationHook(iamConfiguration)
+			if err != nil {
+				return "", nil, err
+			}
+			openOptions = append(openOptions, stdlib.OptionBeforeConnect(beforeConnect))
+		}
+		db = otelsql.OpenDB(
+			stdlib.GetConnector(*connConfig, openOptions...),
 			otelsql.WithTracerProvider(tracerProvider),
 			otelsql.WithAttributes(semconv.DBSystemNamePostgreSQL),
 		)
-		if err != nil {
-			return "", nil, util.StatusWrap(err, "Failed to open postgres database")
-		}
 	default:
 		return "", nil, status.Error(codes.InvalidArgument, "Missing database configuration")
 	}
@@ -78,4 +91,26 @@ func NewSQLConnectionFromConfiguration(dbConfig *bb_portal.Database, tracerProvi
 	}
 
 	return dialect, db, nil
+}
+
+// newAWSIAMAuthenticationHook returns a pgx BeforeConnect hook that sets
+// the password of every new connection to a freshly generated AWS IAM
+// database authentication token.
+func newAWSIAMAuthenticationHook(configuration *aws_pb.SessionConfiguration) (func(context.Context, *pgx.ConnConfig) error, error) {
+	awsConfig, err := bb_aws.NewConfigFromConfiguration(configuration, "PostgresIAMAuthentication")
+	if err != nil {
+		return nil, util.StatusWrap(err, "Failed to create AWS configuration for postgres IAM authentication")
+	}
+	if awsConfig.Region == "" {
+		return nil, status.Error(codes.InvalidArgument, "AWS region must be set for postgres IAM authentication")
+	}
+	return func(ctx context.Context, connConfig *pgx.ConnConfig) error {
+		endpoint := net.JoinHostPort(connConfig.Host, strconv.Itoa(int(connConfig.Port)))
+		token, err := auth.BuildAuthToken(ctx, endpoint, awsConfig.Region, connConfig.User, awsConfig.Credentials)
+		if err != nil {
+			return util.StatusWrap(err, "Failed to create postgres IAM authentication token")
+		}
+		connConfig.Password = token
+		return nil
+	}, nil
 }
