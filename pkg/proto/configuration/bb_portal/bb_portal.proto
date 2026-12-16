@@ -7,6 +7,7 @@ import "google/protobuf/empty.proto";
 import "github.com/buildbarn/bb-portal/pkg/proto/configuration/frontend/frontend.proto";
 import "github.com/buildbarn/bb-storage/pkg/proto/configuration/auth/auth.proto";
 import "github.com/buildbarn/bb-storage/pkg/proto/configuration/blobstore/blobstore.proto";
+import "github.com/buildbarn/bb-storage/pkg/proto/configuration/cloud/aws/aws.proto";
 import "github.com/buildbarn/bb-storage/pkg/proto/configuration/global/global.proto";
 import "github.com/buildbarn/bb-storage/pkg/proto/configuration/grpc/grpc.proto";
 import "github.com/buildbarn/bb-storage/pkg/proto/configuration/http/server/server.proto";
@@ -21,6 +22,23 @@ message Database {
     // Database connection string for pgx, see:
     // https://pkg.go.dev/github.com/jackc/pgx/v5
     string connection_string = 1;
+
+    // If set, authenticate to the database using AWS IAM database
+    // authentication, as supported by Amazon RDS and Aurora. A new
+    // authentication token is generated for every connection that is
+    // opened, and used in place of the password. The host, port and
+    // user in connection_string are used to generate the token, and
+    // any password in connection_string is ignored.
+    //
+    // Tokens are only checked when a connection is established, so
+    // existing connections are not affected by token expiry. Setting
+    // connection_max_lifetime ensures connections are periodically
+    // re-established with fresh credentials.
+    //
+    // More details:
+    // https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html
+    buildbarn.configuration.cloud.aws.SessionConfiguration
+        aws_iam_authentication = 2;
   }
 
   message DatabaseConnectionPoolConfiguration {
