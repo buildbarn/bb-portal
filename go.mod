@@ -27,10 +27,10 @@ require (
 	github.com/bazelbuild/bazel/src/main/java/com/google/devtools/build/lib/packages/metrics v0.0.0
 	github.com/bazelbuild/bazel/src/main/protobuf v0.0.0
 	github.com/bazelbuild/buildtools v0.0.0-20260904073137-eaa4d125b423
-	github.com/bazelbuild/remote-apis v0.0.0-20261110225606-e0c0554bfc8a
+	github.com/bazelbuild/remote-apis v0.0.0-20261207155247-78a9395b6530
 	github.com/bazelbuild/rules_go v0.65.0
 	github.com/buildbarn/bb-remote-execution v0.0.0-20261210165730-ce0f233e8822
-	github.com/buildbarn/bb-storage v0.0.0-20261211083957-1aebd64e9cf6
+	github.com/buildbarn/bb-storage v0.0.0-20261223140431-9480ab9f7bd1
 	github.com/fergusstrange/embedded-postgres v1.34.0
 	github.com/google/uuid v1.6.0
 	github.com/hashicorp/go-multierror v1.1.1
