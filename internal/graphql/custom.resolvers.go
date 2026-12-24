@@ -9,6 +9,8 @@ import (
 	"context"
 	"time"
 
+	"entgo.io/contrib/entgql"
+	"entgo.io/ent/dialect/sql"
 	"github.com/buildbarn/bb-portal/ent/gen/ent"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/authenticateduser"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
@@ -93,4 +95,23 @@ func (r *queryResolver) GetTestSummary(ctx context.Context, invocationID uuid.UU
 		return nil, util.StatusWrap(err, "Failed to query fields")
 	}
 	return query.Only(ctx)
+}
+
+// FindInvocationTestSummaries is the resolver for the findInvocationTestSummaries field.
+func (r *queryResolver) FindInvocationTestSummaries(ctx context.Context, invocationID uuid.UUID, after *entgql.Cursor[int64], first *int, before *entgql.Cursor[int64], last *int, orderBy *ent.TestSummaryOrder, where *ent.TestSummaryWhereInput) (*ent.TestSummaryConnection, error) {
+	helpers.PaginationCursorsToUTC(after, before)
+	return r.db.Ent().TestSummary.Query().Where(func(s *sql.Selector) {
+		invocations := sql.Table(bazelinvocation.Table)
+		invocation := sql.Select(invocations.C(bazelinvocation.FieldID)).From(invocations).
+			Where(sql.EQ(invocations.C(bazelinvocation.FieldInvocationID), invocationID))
+		targets := sql.Table(invocationtarget.Table)
+		invocationTargets := sql.Select(targets.C(invocationtarget.FieldID)).From(targets).
+			Where(sql.EQ(targets.C(bazelinvocation.InvocationTargetsColumn), invocation))
+
+		// Evaluate the invocation's target IDs once. A semi-join can lead
+		// PostgreSQL to scan targets across all authorized invocations first.
+		s.Where(sql.P(func(b *sql.Builder) {
+			b.Ident(s.C(testsummary.InvocationTargetColumn)).WriteString(" = ANY(ARRAY(").Join(invocationTargets).WriteString("))")
+		}))
+	}).Paginate(ctx, after, first, before, last, ent.WithTestSummaryFilter(where.Filter), ent.WithTestSummaryOrder(orderBy))
 }

@@ -39,6 +39,7 @@ go_library(
         "@com_github_vektah_gqlparser_v2//:gqlparser",
         "@com_github_vektah_gqlparser_v2//ast",
         "@io_entgo_contrib//entgql",
+        "@io_entgo_ent//dialect/sql",
         "@io_opentelemetry_go_otel_trace//:trace",
     ],
 )

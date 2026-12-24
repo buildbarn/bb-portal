@@ -4,6 +4,15 @@ extend type Query {
   getBuild(buildUUID: UUID!): Build
   getTarget(id: ID!): Target
   getTestSummary(invocationID: UUID!, testSummaryID: String!): TestSummary
+  findInvocationTestSummaries(
+    invocationID: UUID!
+    after: Cursor
+    first: Int
+    before: Cursor
+    last: Int
+    orderBy: TestSummaryOrder
+    where: TestSummaryWhereInput
+  ): TestSummaryConnection!
 }
 
 extend type ConnectionMetadata {

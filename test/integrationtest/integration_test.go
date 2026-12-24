@@ -595,62 +595,22 @@ var (
 				"GetTestsForInvocation": {
 					"get tests for successful tests": {
 						variables: testkit.Variables{
-							"where": map[string]interface{}{
-								"hasInvocationTargetWith": []interface{}{
-									map[string]interface{}{
-										"hasBazelInvocationWith": []interface{}{
-											map[string]interface{}{
-												"invocationID": successfulBazelTest.invocationID,
-											},
-										},
-									},
-								},
-							},
+							"invocationID": successfulBazelTest.invocationID,
 						},
 					},
 					"get tests for failed tests": {
 						variables: testkit.Variables{
-							"where": map[string]interface{}{
-								"hasInvocationTargetWith": []interface{}{
-									map[string]interface{}{
-										"hasBazelInvocationWith": []interface{}{
-											map[string]interface{}{
-												"invocationID": failedBazelTest.invocationID,
-											},
-										},
-									},
-								},
-							},
+							"invocationID": failedBazelTest.invocationID,
 						},
 					},
 					"get tests for aborted tests": {
 						variables: testkit.Variables{
-							"where": map[string]interface{}{
-								"hasInvocationTargetWith": []interface{}{
-									map[string]interface{}{
-										"hasBazelInvocationWith": []interface{}{
-											map[string]interface{}{
-												"invocationID": abortedTests.invocationID,
-											},
-										},
-									},
-								},
-							},
+							"invocationID": abortedTests.invocationID,
 						},
 					},
 					"get tests for remote execution": {
 						variables: testkit.Variables{
-							"where": map[string]interface{}{
-								"hasInvocationTargetWith": []interface{}{
-									map[string]interface{}{
-										"hasBazelInvocationWith": []interface{}{
-											map[string]interface{}{
-												"invocationID": remoteExecutionTests.invocationID,
-											},
-										},
-									},
-								},
-							},
+							"invocationID": remoteExecutionTests.invocationID,
 						},
 					},
 				},

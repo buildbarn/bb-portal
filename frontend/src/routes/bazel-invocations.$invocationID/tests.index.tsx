@@ -32,6 +32,7 @@ import { parseGraphqlEdgeListWithFragment } from "@/utils/parseGraphqlEdgeList";
 
 export const GET_TESTS_FOR_INVOCATION = gql(/* GraphQl */ `
   query GetTestsForInvocation(
+    $invocationID: UUID!
     $after: Cursor
     $first: Int
     $before: Cursor
@@ -39,7 +40,8 @@ export const GET_TESTS_FOR_INVOCATION = gql(/* GraphQl */ `
     $orderBy: TestSummaryOrder
     $where: TestSummaryWhereInput
   ) {
-    findTestSummaries(
+    findInvocationTestSummaries(
+      invocationID: $invocationID
       after: $after
       first: $first
       before: $before
@@ -118,20 +120,8 @@ export const Route = createFileRoute("/bazel-invocations/$invocationID/tests/")(
         errorPolicy: "all",
         query: GET_TESTS_FOR_INVOCATION,
         variables: {
-          where: {
-            and: [
-              {
-                hasInvocationTargetWith: [
-                  {
-                    hasBazelInvocationWith: [
-                      { invocationID: params.invocationID },
-                    ],
-                  },
-                ],
-              },
-              ...where,
-            ],
-          },
+          invocationID: params.invocationID,
+          where: { and: where },
           orderBy,
           ...pagination,
         },
@@ -144,7 +134,7 @@ export const Route = createFileRoute("/bazel-invocations/$invocationID/tests/")(
       const testSummaryData: TestTabRowType[] =
         parseGraphqlEdgeListWithFragment(
           TEST_SUMMARY_FRAGMENT,
-          data?.findTestSummaries,
+          data.findInvocationTestSummaries,
         ).map((ts) => ({
           ...ts,
           cacheLocation: cacheLocationFromTestResults(ts.testResults),
@@ -152,7 +142,7 @@ export const Route = createFileRoute("/bazel-invocations/$invocationID/tests/")(
       return {
         testSummaryData,
         pageSize,
-        pageInfo: data.findTestSummaries.pageInfo,
+        pageInfo: data.findInvocationTestSummaries.pageInfo,
       };
     },
     head: (_ctx) => ({
