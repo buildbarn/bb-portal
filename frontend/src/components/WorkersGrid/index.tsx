@@ -4,55 +4,10 @@ import type React from "react";
 import PortalAlert from "@/components/PortalAlert";
 import WorkersInfo from "@/components/WorkersInfo";
 import WorkersTable from "@/components/WorkersTable";
-import { buildQueueStateClient } from "@/grpc/buildQueueStateClient";
-import type {
-  BuildQueueStateClient,
-  DeepPartial,
-  ListWorkersRequest,
-  ListWorkersResponse,
-  SizeClassQueueName,
-  WorkerState,
-} from "@/lib/grpc-client/buildbarn/buildqueuestate/buildqueuestate";
-import {
-  WorkerListStatus,
-  type WorkerSearchParams,
-} from "@/routes/scheduler.worker";
-
-const LIST_WORKERS_PAGE_SIZE = 100;
-
-const fetchWorkers = async (
-  client: BuildQueueStateClient,
-  workerStatusFilter: WorkerListStatus,
-  sizeClassQueueName: SizeClassQueueName,
-  paginationCursor?: WorkerState["id"],
-  workerFilter?: Record<string, string>,
-) => {
-  const requestBody: DeepPartial<ListWorkersRequest> = {
-    pageSize: LIST_WORKERS_PAGE_SIZE,
-  };
-
-  if (paginationCursor) {
-    requestBody.startAfter = { workerId: paginationCursor };
-  }
-  switch (workerStatusFilter) {
-    case WorkerListStatus.ALL:
-      requestBody.filter = {
-        all: sizeClassQueueName,
-        workerIdPattern: workerFilter,
-      };
-      break;
-    case WorkerListStatus.EXECUTING:
-      requestBody.filter = {
-        executing: {
-          sizeClassQueueName: sizeClassQueueName,
-        },
-        workerIdPattern: workerFilter,
-      };
-      break;
-  }
-
-  return client.listWorkers(requestBody);
-};
+import type { WorkerState } from "@/lib/grpc-client/buildbarn/buildqueuestate/buildqueuestate";
+import type { WorkerSearchParams } from "@/routes/scheduler.worker";
+import { useScheduler } from "@/schedulers/context";
+import { LIST_WORKERS_PAGE_SIZE, workersOptions } from "@/schedulers/queries";
 
 const WorkersGrid: React.FC<WorkerSearchParams> = ({
   workerStatusFilter,
@@ -60,24 +15,16 @@ const WorkersGrid: React.FC<WorkerSearchParams> = ({
   cursor,
   workerFilter,
 }) => {
-  const { data, isError, isLoading, error } = useQuery<ListWorkersResponse>({
-    queryKey: [
-      "listWorkers",
+  const { scheduler } = useScheduler();
+  const { data, isError, isLoading, error } = useQuery(
+    workersOptions(
+      scheduler.instanceNamePrefix,
       workerStatusFilter,
       sizeClassQueueName,
       cursor,
       workerFilter,
-    ],
-    queryFn: () =>
-      fetchWorkers(
-        buildQueueStateClient,
-        workerStatusFilter,
-        sizeClassQueueName,
-        cursor,
-        workerFilter,
-      ),
-    placeholderData: (previousData, _) => previousData,
-  });
+    ),
+  );
 
   if (isError) {
     return (
