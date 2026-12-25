@@ -4,6 +4,11 @@ FROM bazel_invocations
 WHERE id = sqlc.arg(id)
 FOR SHARE;
 
+-- name: AddBazelInvocationNumFetches :exec
+UPDATE bazel_invocations
+SET num_fetches = COALESCE(num_fetches, 0) + sqlc.arg(num_fetches)::bigint
+WHERE id = sqlc.arg(invocation_id);
+
 -- name: CreateBazelInvocation :one
 --
 -- A function for creating bazel invocations. It

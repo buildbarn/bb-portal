@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addBazelInvocationNumFetches = `-- name: AddBazelInvocationNumFetches :exec
+UPDATE bazel_invocations
+SET num_fetches = COALESCE(num_fetches, 0) + $1::bigint
+WHERE id = $2
+`
+
+type AddBazelInvocationNumFetchesParams struct {
+	NumFetches   int64
+	InvocationID int64
+}
+
+func (q *Queries) AddBazelInvocationNumFetches(ctx context.Context, arg AddBazelInvocationNumFetchesParams) error {
+	_, err := q.db.Exec(ctx, addBazelInvocationNumFetches, arg.NumFetches, arg.InvocationID)
+	return err
+}
+
 const createBazelInvocation = `-- name: CreateBazelInvocation :one
 WITH new_row AS (
     INSERT INTO bazel_invocations (
