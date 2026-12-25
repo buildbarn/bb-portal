@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 
-	"github.com/buildbarn/bb-portal/ent/gen/ent"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/incompletebuildlog"
 	"github.com/buildbarn/bb-portal/internal/api/grpc/bes"
@@ -27,63 +26,7 @@ func (dc *DbCleanupService) normalizeInvocation(ctx context.Context, invocationD
 
 	span.SetAttributes(attribute.String("invocation.id", invocationID.String()))
 
-	normalizedLogs, err := bes.GetNormalizedIncompleteBuildLogs(ctx, dc.db.Ent(), invocationID)
-	if err != nil {
-		return util.StatusWrap(err, "Could not normalize log")
-	}
-
-	const chunkSize = 8 * 1024 * 1024 // 8MiB
-	line := int64(0)
-
-	chunkBuilders := make([]*ent.BuildLogChunkCreate, 0)
-
-	// Allocate a single buffer to reuse for every encoded chunk.
-	var compressedChunk bytes.Buffer
-	compressedChunk.Grow(chunkSize)
-	for index := 0; index*chunkSize < len(normalizedLogs); index++ {
-		start := index * chunkSize
-		end := min((index+1)*chunkSize, len(normalizedLogs))
-		data := normalizedLogs[start:end]
-		lineCount := bytes.Count(data, []byte{'\n'})
-		isLastLineComplete := data[len(data)-1] == '\n'
-		firstLineIndex := line
-		var lastLineIndex int64
-		if isLastLineComplete {
-			lastLineIndex = firstLineIndex + int64(lineCount) - 1
-		} else {
-			lastLineIndex = firstLineIndex + int64(lineCount)
-		}
-
-		compressedChunk.Reset()
-		encoder, err := dc.zstdPool.NewEncoder(ctx, &compressedChunk)
-		if err != nil {
-			return util.StatusWrap(err, "Could not create zstd encoder")
-		}
-		if _, err := encoder.Write(data); err != nil {
-			encoder.Close()
-			return util.StatusWrap(err, "Could not write to zstd encoder")
-		}
-		if err := encoder.Close(); err != nil {
-			return util.StatusWrap(err, "Could not flush zstd encoder")
-		}
-
-		chunkBuilders = append(
-			chunkBuilders,
-			dc.db.Ent().BuildLogChunk.Create().
-				SetBazelInvocationID(invocationDbID).
-				SetData(bytes.Clone(compressedChunk.Bytes())).
-				SetChunkIndex(index).
-				SetFirstLineIndex(firstLineIndex).
-				SetLastLineIndex(lastLineIndex),
-		)
-		if isLastLineComplete {
-			line = lastLineIndex + 1
-		} else {
-			line = lastLineIndex
-		}
-	}
-
-	if err := dc.db.Ent().BuildLogChunk.CreateBulk(chunkBuilders...).Exec(ctx); err != nil {
+	if err := dc.compactInvocationLog(ctx, invocationDbID, invocationID); err != nil {
 		alreadyNormalized, checkErr := dc.db.Ent().BazelInvocation.Query().
 			Where(
 				bazelinvocation.IDEQ(invocationDbID),
@@ -98,9 +41,94 @@ func (dc *DbCleanupService) normalizeInvocation(ctx context.Context, invocationD
 			return nil
 		}
 
-		return util.StatusWrap(err, "Could not save log chunk")
+		return err
 	}
 	return nil
+}
+
+const (
+	// logChunkSize is the size of the normalized log stored in a
+	// build log chunk, before compression.
+	logChunkSize = 8 * 1024 * 1024
+	// logEraseWindow is how much normalized log is held back from
+	// the chunks written so far, so that later lines can still erase
+	// it. Bazel only erases its progress area of a few lines.
+	logEraseWindow = 1024 * 1024
+)
+
+// compactInvocationLog normalizes the incomplete build log of an
+// invocation and writes it as build log chunks, in a single transaction.
+// Chunks are written as soon as they are complete, so that memory use
+// does not depend on the size of the log.
+func (dc *DbCleanupService) compactInvocationLog(ctx context.Context, invocationDbID int64, invocationID uuid.UUID) error {
+	tx, err := dc.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Reuse a single buffer for every encoded chunk.
+	var compressedChunk bytes.Buffer
+	compressedChunk.Grow(logChunkSize)
+	index, line := 0, int64(0)
+	writeChunk := func(data []byte) error {
+		lineCount := bytes.Count(data, []byte{'\n'})
+		isLastLineComplete := data[len(data)-1] == '\n'
+		firstLineIndex := line
+		lastLineIndex := firstLineIndex + int64(lineCount)
+		if isLastLineComplete {
+			lastLineIndex--
+		}
+
+		compressedChunk.Reset()
+		encoder, err := dc.zstdPool.NewEncoder(ctx, &compressedChunk)
+		if err != nil {
+			return util.StatusWrap(err, "Could not create zstd encoder")
+		}
+		if _, err := encoder.Write(data); err != nil {
+			encoder.Close()
+			return util.StatusWrap(err, "Could not write to zstd encoder")
+		}
+		if err := encoder.Close(); err != nil {
+			return util.StatusWrap(err, "Could not flush zstd encoder")
+		}
+		if err := tx.Ent().BuildLogChunk.Create().
+			SetBazelInvocationID(invocationDbID).
+			SetData(compressedChunk.Bytes()).
+			SetChunkIndex(index).
+			SetFirstLineIndex(firstLineIndex).
+			SetLastLineIndex(lastLineIndex).
+			Exec(ctx); err != nil {
+			return util.StatusWrap(err, "Could not save log chunk")
+		}
+		index++
+		line = lastLineIndex
+		if isLastLineComplete {
+			line++
+		}
+		return nil
+	}
+
+	var normalizer bes.LogNormalizer
+	if err := bes.ForEachIncompleteBuildLog(ctx, tx.Ent(), invocationID, func(snippet []byte) error {
+		normalizer.Write(snippet)
+		for len(normalizer.Normalized()) >= logChunkSize+logEraseWindow {
+			if err := writeChunk(normalizer.Normalized()[:logChunkSize]); err != nil {
+				return err
+			}
+			normalizer.Discard(logChunkSize)
+		}
+		return nil
+	}); err != nil {
+		return util.StatusWrap(err, "Could not normalize log")
+	}
+	normalizer.Close()
+	for rest := normalizer.Normalized(); len(rest) > 0; rest = rest[min(logChunkSize, len(rest)):] {
+		if err := writeChunk(rest[:min(logChunkSize, len(rest))]); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // CompactLogs compacts incomplete build logs by merging log entries for

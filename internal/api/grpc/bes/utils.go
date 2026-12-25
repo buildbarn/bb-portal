@@ -3,6 +3,7 @@ package bes
 import (
 	"bytes"
 	"context"
+	"slices"
 
 	"github.com/buildbarn/bb-portal/ent/gen/ent"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
@@ -11,66 +12,121 @@ import (
 	"github.com/google/uuid"
 )
 
+// incompleteBuildLogBatchSize is the number of log snippets loaded from
+// the database at a time while reading the log of an invocation. Bazel
+// sends up to about a megabyte of output in a snippet, and the database
+// driver holds more than one copy of a batch.
+const incompleteBuildLogBatchSize = 10
+
+// ForEachIncompleteBuildLog calls fn with every incomplete build log
+// snippet of the given Bazel invocation, in snippet order. Snippets are
+// loaded in batches, so that memory use does not depend on the size of
+// the log.
+func ForEachIncompleteBuildLog(ctx context.Context, client *ent.Client, invocationID uuid.UUID, fn func([]byte) error) error {
+	ids, err := client.IncompleteBuildLog.Query().
+		Where(incompletebuildlog.HasBazelInvocationWith(bazelinvocation.InvocationIDEQ(invocationID))).
+		Order(ent.Asc(incompletebuildlog.FieldSnippetID)).
+		IDs(ctx)
+	if err != nil {
+		return util.StatusWrap(err, "Failed to query incomplete build logs from database")
+	}
+	for batch := range slices.Chunk(ids, incompleteBuildLogBatchSize) {
+		snippets, err := client.IncompleteBuildLog.Query().
+			Where(incompletebuildlog.IDIn(batch...)).
+			Order(ent.Asc(incompletebuildlog.FieldSnippetID)).
+			All(ctx)
+		if err != nil {
+			return util.StatusWrap(err, "Failed to query incomplete build logs from database")
+		}
+		for _, snippet := range snippets {
+			if err := fn(snippet.LogSnippet); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // GetNormalizedIncompleteBuildLogs retrieves all incomplete build logs
 // associated with the given Bazel invocation, concatenates them, normalizes
 // them by removing ANSI escape sequences that remove previous lines, and
 // returns the result.
 func GetNormalizedIncompleteBuildLogs(ctx context.Context, client *ent.Client, invocationID uuid.UUID) ([]byte, error) {
-	incompleteLogs, err := client.IncompleteBuildLog.Query().Where(
-		incompletebuildlog.HasBazelInvocationWith(
-			bazelinvocation.InvocationIDEQ(invocationID),
-		),
-	).Order(ent.Asc("snippet_id")).All(ctx)
-	if err != nil {
-		return nil, util.StatusWrap(err, "Failed to query incomplete build logs from database")
+	var n LogNormalizer
+	if err := ForEachIncompleteBuildLog(ctx, client, invocationID, func(snippet []byte) error {
+		n.Write(snippet)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-	// Read all snippets into one big buffer.
-	var buf bytes.Buffer
-	for _, logSnippet := range incompleteLogs {
-		_, err := buf.Write(logSnippet.LogSnippet)
-		if err != nil {
-			return nil, util.StatusWrap(err, "Could not write to an in memory buffer, is your computer on fire?")
-		}
+	n.Close()
+	return n.Normalized(), nil
+}
 
-	}
-	// Determine which lines to keep and where they start/end.
-	var lineSpans [][2]int
-	data := buf.Bytes()
-	size := len(data)
-	current := 0
-	ansi := []byte("\r\x1b[1A\x1b[K")
-	for current < size {
-		start, end := current, 0
-		endOffset := bytes.IndexByte(data[current:], '\n')
-		var line []byte
-		if endOffset == -1 {
-			line = data[start:]
-			end = size
-		} else {
+// eraseLine is the sequence with which Bazel removes the previous line of
+// its progress output: carriage return, cursor up, erase line.
+var eraseLine = []byte("\r\x1b[1A\x1b[K")
+
+// LogNormalizer removes the lines of a build log that later lines erase
+// with eraseLine, while the log is written to it piece by piece. buf[:kept]
+// holds the normalized output so far and buf[kept:] the start of a line
+// that is not complete yet. Callers may take output from the front with
+// Discard, after which earlier lines can no longer be erased.
+type LogNormalizer struct {
+	buf  []byte
+	kept int
+}
+
+// Write appends a piece of the log and normalizes its complete lines.
+func (n *LogNormalizer) Write(p []byte) {
+	n.buf = append(n.buf, p...)
+	n.normalize(false)
+}
+
+// Close normalizes the last line, if the log does not end in a newline.
+func (n *LogNormalizer) Close() {
+	n.normalize(true)
+}
+
+// Normalized returns the normalized output that has not been discarded.
+func (n *LogNormalizer) Normalized() []byte {
+	return n.buf[:n.kept]
+}
+
+// Discard removes the first k bytes of the normalized output.
+func (n *LogNormalizer) Discard(k int) {
+	n.buf = n.buf[:copy(n.buf, n.buf[k:])]
+	n.kept -= k
+}
+
+// normalize works in place: the kept output never extends past the line
+// being read.
+func (n *LogNormalizer) normalize(final bool) {
+	data, current := n.buf, n.kept
+	for current < len(data) {
+		start, end := current, len(data)
+		if offset := bytes.IndexByte(data[current:], '\n'); offset >= 0 {
 			// Include the \n in the line.
-			end = start + endOffset + 1
-			line = data[start:end]
+			end = current + offset + 1
+		} else if !final {
+			break
 		}
 		current = end
-		// Remove any earlier lines
-		count := bytes.Count(line, ansi)
-		if count > 0 {
-			if len(lineSpans) >= count {
-				lineSpans = lineSpans[:len(lineSpans)-count]
-			} else {
-				lineSpans = lineSpans[:0]
+		line := data[start:end]
+		if count := bytes.Count(line, eraseLine); count > 0 {
+			for ; count > 0 && n.kept > 0; count-- {
+				n.kept = bytes.LastIndexByte(data[:n.kept-1], '\n') + 1
 			}
-			start = start + bytes.LastIndex(line, ansi) + len(ansi)
+			start += bytes.LastIndex(line, eraseLine) + len(eraseLine)
 		}
-		lineSpans = append(lineSpans, [2]int{start, end})
+		n.kept += copy(data[n.kept:], data[start:end])
 	}
-	// Write all lines to keep to the beginning of the buffer.
-	cursor := 0
-	for _, span := range lineSpans {
-		start, end := span[0], span[1]
-		copy(data[cursor:], data[start:end])
-		cursor += end - start
-	}
-	// Return resulting string.
-	return data[:cursor], nil
+	n.buf = append(data[:n.kept], data[current:]...)
+}
+
+// normalizeBuildLog normalizes a whole log at once.
+func normalizeBuildLog(data []byte) []byte {
+	n := LogNormalizer{buf: data}
+	n.Close()
+	return n.Normalized()
 }
