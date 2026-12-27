@@ -117,6 +117,7 @@ use_repo(
     "cc_mvdan_gofumpt",
     "com_github_99designs_gqlgen",
     "com_github_aereal_otelgqlgen",
+    "com_github_aws_aws_sdk_go_v2_feature_rds_auth",
     "com_github_bazelbuild_bazel_src_main_java_com_google_devtools_build_lib_buildeventstream_proto",
     "com_github_bazelbuild_bazel_src_main_java_com_google_devtools_build_lib_packages_metrics",
     "com_github_bazelbuild_bazel_src_main_protobuf",
