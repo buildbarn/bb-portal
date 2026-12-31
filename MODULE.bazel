@@ -169,6 +169,7 @@ npm.npm_translate_lock(
         "//frontend:package.json",
         "//frontend:patches/vite.patch",
     ],
+    external_repository_action_cache = ".pnpm-lock-cache",
     npm_package_lock = "//frontend:package-lock.json",
     npmrc = "//frontend:.npmrc",
     pnpm_lock = "//frontend:pnpm-lock.yaml",
